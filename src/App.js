@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import WaterBackground from "./WaterBackground";
+import FloatingMoisture from "./FloatingMoisture";
 import "./App.css";
 import OpenValveLogo from './images/openvalve_logo_dark_turned_withText_Montserrat.svg';
 
@@ -173,6 +174,7 @@ function App() {
   const veryLongPressTriggeredRef = React.useRef(false);
   const pressConfirmationRef = React.useRef(null);
   const confirmationSequenceRef = React.useRef(0);
+  const deviceButtonRef = React.useRef(null);
   const stateRef = React.useRef(state);
   const valveStateRef = React.useRef(valveState);
   const isFirstValveState = React.useRef(true); // <-- Add this line
@@ -371,14 +373,24 @@ function App() {
     };
   }, [state]);
 
-  // Update valveState whenever soilMoisture or soilLevel changes
+  // Environmental changes affect automatic watering. OFF and manual watering
+  // take precedence, including when moisture changes in those states.
+  const previousEnvironment = React.useRef({ soilMoisture, soilLevel, state });
   useEffect(() => {
-    if (soilMoisture <= soilLevel) {
-      setValveState("OPEN");
-    } else {
+    const previous = previousEnvironment.current;
+    previousEnvironment.current = { soilMoisture, soilLevel, state };
+    if (state === STATES.OFF || state === STATES.ERRORSTATE) {
       setValveState("CLOSED");
+    } else if (state === STATES.MANUAL) {
+      setValveState("OPEN");
+    } else if (state !== STATES.TRANSITION &&
+      (previous.soilMoisture !== soilMoisture || previous.soilLevel !== soilLevel ||
+       previous.state === STATES.OFF || previous.state === STATES.TRANSITION)) {
+      // Stopping manual watering by button still closes the valve until the
+      // next environmental change.
+      setValveState(soilMoisture <= soilLevel ? "OPEN" : "CLOSED");
     }
-  }, [soilMoisture, soilLevel]);
+  }, [soilMoisture, soilLevel, state]);
 
   // Print to console and show popup whenever valveState changes
   useEffect(() => {
@@ -801,6 +813,7 @@ function App() {
             )}
           </div>
           <button
+            ref={deviceButtonRef}
             className={`button${isPressed ? " pressed" : ""}`}
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
@@ -839,6 +852,13 @@ function App() {
           </button>
         </div>
       </div>
+      <FloatingMoisture
+        moisture={soilMoisture}
+        threshold={soilLevel}
+        onChange={setSoilMoisture}
+        uiText={uiText}
+        deviceButtonRef={deviceButtonRef}
+      />
       {/* State Info Card: description and possible transitions */}
       {state !== STATES.TRANSITION && (
         <div className="state-info-card">
@@ -860,31 +880,6 @@ function App() {
           <div className="state-info-desc">{stateDescriptions[state]?.desc || ''}</div>
           {stateDescriptions[state]?.detailed && stateDescriptions[state]?.detailed.trim() !== '' && (
             <DetailedDescription text={stateDescriptions[state].detailed} uiText={uiText} />
-          )}
-          {state === "SHOWSOILMOISTURE" && (
-            <>
-              <div className="state-soilmoisture-slider-info">
-                <img src={require('./images/soilSensorIcon.PNG')} alt="Soil sensor icon" className="state-soilmoisture-slider-icon" />
-                <span>
-                  {uiText.sliderInfoText(soilLevel)}
-                </span>
-              </div>
-              <div className="state-soilmoisture-slider-row">
-                <label htmlFor="soilMoistureSlider" className="state-soilmoisture-slider-label">
-                  {uiText.sliderLabel}
-                </label>
-                <input
-                  id="soilMoistureSlider"
-                  type="range"
-                  min={1}
-                  max={9}
-                  value={soilMoisture}
-                  onChange={e => setSoilMoisture(Number(e.target.value))}
-                  className="state-soilmoisture-slider-input"
-                />
-                <span className="state-soilmoisture-slider-value">{soilMoisture}</span>
-              </div>
-            </>
           )}
           <hr className="state-info-separator" />
           <div>

@@ -48,6 +48,19 @@ describe("OpenValve button press timing", () => {
     expect(stateTitle()).toBe("Select Opening Threshold");
   };
 
+  const openMoistureSlider = () => {
+    act(() => container.querySelector('.floating-moisture-launcher').click());
+    return container.querySelector('#soilMoistureSlider');
+  };
+  const setMoisture = (value) => {
+    const slider = container.querySelector('#soilMoistureSlider');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    act(() => {
+      setter.call(slider, String(value));
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
   beforeEach(() => {
     jest.useFakeTimers();
     window.history.replaceState({}, "", "/?lang=en");
@@ -217,5 +230,60 @@ describe("OpenValve button press timing", () => {
 
     expect(stateTitle()).toBe("Sleep");
     expect(feedback()).toBeNull();
+  });
+
+  test('moisture slider works in sleep, at threshold, and above threshold', () => {
+    openMoistureSlider();
+    expect(stateTitle()).toBe('Sleep');
+    setMoisture(1);
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
+    setMoisture(2);
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve closed');
+    expect(container.querySelector('.floating-moisture-current').textContent).toBe('2/9');
+  });
+
+  test('device button presses do not dismiss the open mobile slider', () => {
+    openMoistureSlider();
+    shortPress();
+    expect(stateTitle()).toBe('Display Battery Level');
+    expect(container.querySelector('#soilMoistureSlider')).not.toBeNull();
+  });
+
+  test('threshold marker follows device edits and automatic watering uses the new value', () => {
+    openMoistureSlider();
+    setMoisture(2);
+    enterThresholdSelection();
+    pointerDown(); advance(1100); pointerUp(); advance(700); pointerId++;
+    expect(stateTitle()).toBe('Change Opening Threshold:1');
+    shortPress();
+    expect(container.querySelector('.floating-moisture-threshold-label').textContent).toContain('2');
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
+  });
+
+  test('OFF keeps the valve closed and the slider remains adjustable', () => {
+    openMoistureSlider();
+    enterBattery();
+    pointerDown(); advance(3000); advance(2000); pointerUp(); pointerId++;
+    expect(stateTitle()).toBe('Off');
+    setMoisture(1);
+    expect(container.querySelector('.floating-moisture-current').textContent).toBe('1/9');
+    expect(container.querySelector('.valve-popup-message')?.textContent).not.toBe('Valve opened');
+    pointerDown(); advance(3000); pointerUp(); pointerId++;
+    expect(stateTitle()).toBe('Display Battery Level');
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
+  });
+
+  test('manual watering stays open across moisture changes until stopped', () => {
+    openMoistureSlider();
+    enterBattery(); shortPress();
+    pointerDown(); advance(1100); pointerUp(); pointerId++;
+    expect(stateTitle()).toBe('Manually Open');
+    setMoisture(1);
+    setMoisture(9);
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
+    shortPress();
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve closed');
+    setMoisture(1);
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
   });
 });
