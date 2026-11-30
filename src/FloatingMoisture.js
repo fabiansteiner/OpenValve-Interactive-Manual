@@ -5,6 +5,18 @@ import "./FloatingMoisture.css";
 const DESKTOP_QUERY = "(min-width: 1100px) and (min-height: 650px)";
 const isWideDesktop = () => typeof window.matchMedia === "function" && window.matchMedia(DESKTOP_QUERY).matches;
 
+function SensorIcon() {
+  return (
+    <svg className="floating-moisture-sensor" viewBox="5 0 14 32" aria-hidden="true">
+      <path className="sensor-wire" d="M12 8V5c0-2 1.4-3 3.3-3H18" />
+      <rect className="sensor-cap" x="7.5" y="8" width="9" height="10" rx="2.5" />
+      <path className="sensor-probe" d="M9 18h6v9l-3 4-3-4z" />
+      <path className="sensor-soil" d="M5.5 22h3M15.5 22h3" />
+      <g className="sensor-soil-dots"><circle cx="6.5" cy="25" r=".7" /><circle cx="17.5" cy="26" r=".7" /><circle cx="7.5" cy="28" r=".6" /></g>
+    </svg>
+  );
+}
+
 export default function FloatingMoisture({ moisture, threshold, onChange, uiText, deviceButtonRef }) {
   const [desktop, setDesktop] = React.useState(isWideDesktop);
   const [view, setView] = React.useState(() => isWideDesktop() ? "slider" : "button");
@@ -123,11 +135,7 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
         aria-controls="floating-moisture-slider"
         tabIndex={view === "button" ? 0 : -1}
       >
-        <svg className="floating-moisture-sensor" viewBox="5 0 14 32" aria-hidden="true">
-          <path className="sensor-wire" d="M12 8V5c0-2 1.4-3 3.3-3H18" />
-          <rect className="sensor-cap" x="7.5" y="8" width="9" height="10" rx="2.5" />
-          <path className="sensor-probe" d="M9 18h6v9l-3 4-3-4z" />
-        </svg>
+        <SensorIcon />
         <span className="floating-moisture-number">{moisture}</span>
         <span className="floating-moisture-mini-track" aria-hidden="true"><i style={{ top: moisturePosition }} /></span>
       </button>
@@ -138,12 +146,32 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
           className="floating-moisture-panel"
           style={{ "--threshold-position": thresholdPosition }}
         >
-          <span className="floating-moisture-panel-name">{uiText.moistureTitle}</span>
-          <span className="floating-moisture-current">{moisture}<small>/9</small></span>
-          <span className="floating-moisture-wet">{uiText.moistureWet} <b>9</b></span>
+          <button
+            ref={infoRef}
+            type="button"
+            className="floating-moisture-panel-header floating-moisture-info-button"
+            onClick={openInfo}
+            aria-label={uiText.moistureMore}
+            aria-haspopup="dialog"
+            aria-expanded={view === "info"}
+          >
+            <span className="floating-moisture-header-main">
+              <SensorIcon />
+              <span className="floating-moisture-panel-name">
+                <span>{uiText.moistureTitleLines[0]}</span>{" "}
+                <span>{uiText.moistureTitleLines[1]}</span>
+              </span>
+            </span>
+            <span className="floating-moisture-info-glyph" aria-hidden="true" />
+          </button>
           <div className="floating-moisture-scale">
+            <span className="floating-moisture-wet">{uiText.moistureWet}</span>
+            <span className="floating-moisture-dry">{uiText.moistureDry}</span>
             <div className="floating-moisture-track" aria-hidden="true" />
-            <div className="floating-moisture-threshold-mark" aria-hidden="true"><i /></div>
+            <div id="floating-moisture-threshold" className="floating-moisture-threshold-mark floating-moisture-threshold-label" aria-hidden="true">
+              <span className="floating-moisture-opening-label">{uiText.moistureOpensAt}</span>
+              <i /><span className="floating-moisture-threshold-value">{threshold}</span>
+            </div>
             <input
               ref={sliderRef}
               id="soilMoistureSlider"
@@ -154,13 +182,14 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
               value={moisture}
               onChange={event => onChange(Number(event.target.value))}
               aria-label={uiText.moistureTitle}
-              aria-describedby="floating-moisture-threshold"
+              aria-describedby="floating-moisture-description"
               className="floating-moisture-range"
             />
           </div>
-          <span className="floating-moisture-dry">{uiText.moistureDry} <b>1</b></span>
-          <p id="floating-moisture-threshold" className="floating-moisture-threshold-label"><i aria-hidden="true" />{uiText.moistureThreshold(threshold)}</p>
-          <button ref={infoRef} type="button" className="floating-moisture-info-button" onClick={openInfo} aria-label={uiText.moistureMore} aria-haspopup="dialog">ⓘ</button>
+          <div className="floating-moisture-panel-footer">
+            <span className="floating-moisture-current">{moisture}<small>/9</small></span>
+          </div>
+          <span id="floating-moisture-description" className="moisture-sr-only">{uiText.moistureThresholdDescription(threshold)}</span>
         </div>
       )}
       {view === "info" && (
@@ -171,9 +200,13 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
           </div>
           <div className="floating-moisture-info-intro">
             <img src={soilSensorIcon} alt={uiText.moistureSensorAlt} />
-            <p>{uiText.moistureIntro}</p>
+            <div><p>{uiText.moistureIntro}</p><p className="floating-moisture-disclaimer">{uiText.moistureDisclaimer}</p></div>
           </div>
-          <p>{uiText.moistureBody}</p>
+          <dl className="floating-moisture-explanation">
+            {uiText.moistureInfoSections.map(section => (
+              <div key={section.title}><dt>{section.title}</dt><dd>{section.body}</dd></div>
+            ))}
+          </dl>
         </section>
       )}
     </div>

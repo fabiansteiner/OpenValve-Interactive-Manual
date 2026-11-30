@@ -40,6 +40,11 @@ test('wide desktop keeps the sensor slider open and leaves the manual interactiv
     expect(host.querySelector('#soilMoistureSlider')).not.toBeNull();
     expect(host.querySelector('.floating-moisture-backdrop')).toBeNull();
     expect(host.querySelector('.floating-moisture-current').textContent).toBe('4/9');
+    expect(host.querySelector('.floating-moisture-panel-name').textContent).toBe('Simulate sensor');
+    expect(host.querySelector('.floating-moisture-panel .sensor-probe')).not.toBeNull();
+    expect(host.querySelector('.floating-moisture-launcher .sensor-probe')).not.toBeNull();
+    expect(host.querySelector('.floating-moisture-wet').textContent).toBe('Wet');
+    expect(host.querySelector('.floating-moisture-dry').textContent).toBe('Dry');
 
     act(() => host.querySelector('.floating-moisture-info-button').click());
     expect(host.querySelector('[role="dialog"] img').getAttribute('alt')).toBe(uiText.moistureSensorAlt);
@@ -55,4 +60,15 @@ test('wide desktop keeps the sensor slider open and leaves the manual interactiv
     host.remove();
     window.matchMedia = originalMatchMedia;
   }
+});
+
+// The threshold must stay unambiguous, including when it equals the reading.
+test.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('threshold %i stays synchronized with its marker and accessible description', (threshold) => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  act(() => root.render(<FloatingMoisture moisture={threshold} threshold={threshold} onChange={() => {}} uiText={uiText} />));
+  act(() => host.querySelector('.floating-moisture-launcher').click());
+  expect(host.querySelector('.floating-moisture-threshold-value').textContent).toBe(String(threshold));
+  expect(host.querySelector('#floating-moisture-description').textContent).toContain(`Opening threshold: ${threshold}.`);
+  act(() => root.unmount());
 });
