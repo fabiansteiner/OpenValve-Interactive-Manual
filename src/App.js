@@ -21,7 +21,8 @@ function getLangModule(lang) {
   }
 }
 
-const TIMEOUT_SECONDS = 3000; // 5 minutes timeout
+const TIMEOUT_SECONDS = 3000; // 50-minute simulation inactivity timeout
+const MANUAL_WATERING_MS = 15 * 60 * 1000;
 const LONG_PRESS_MS = 1000;
 const VERY_LONG_PRESS_MS = 3000;
 const PRESS_PROGRESS_INTERVAL_MS = 20;
@@ -144,10 +145,8 @@ function LogoTopLeft() {
 
 function App() {
   const [state, setState] = useState(STATES.SLEEP);
-  const [blueLedBlink, setBlueLedBlink] = useState(false);
   const [rgbLedColor, setRgbLedColor] = useState("transparent");
   const [rgbLedBlink, setRgbLedBlink] = useState(false);
-  const [blueLedColor, setBlueLedColor] = useState("transparent"); // New state for blue LED color
   const [batteryLevel, setBatteryLevel] = useState("moderate"); // New state for battery level: 'full', 'moderate', 'empty'
   const [soilMoisture, setSoilMoisture] = useState(5); // New state for soil moisture
   const [soilLevel, setSoilLevel] = useState(3); // New state for soilLevel
@@ -182,6 +181,13 @@ function App() {
   stateRef.current = state;
   valveStateRef.current = valveState;
 
+  // Keep the valve indicator independent of the RGB LED animation/settings.
+  const blueLedBlink = state === STATES.MANUAL;
+  const blueLedColor = blueLedBlink || (
+    valveState === "OPEN" &&
+    ![STATES.OFF, STATES.SLEEP, STATES.TRANSITION, STATES.ERRORSTATE].includes(state)
+  ) ? "blue" : "transparent";
+
   // Track language for dropdown (default: browser or en)
   const [lang, setLang] = React.useState((window.location.search.match(/lang=([a-z]{2})/)?.[1] || (navigator.language || "en").slice(0,2).toLowerCase()));
   const langModule = React.useMemo(() => getLangModule(lang), [lang]);
@@ -196,20 +202,14 @@ function App() {
 
     if (state === STATES.TRANSITION) {
       // Block all LED animations during transition
-      setBlueLedBlink(false);
       setRgbLedBlink(false);
       setRgbLedColor("transparent");
-      setBlueLedColor("transparent");
       return () => {};
     } else if (state === STATES.OFF) {
-      setBlueLedBlink(false);
       setRgbLedBlink(false);
       setRgbLedColor("transparent");
-      setBlueLedColor("transparent");
     } else if (state === STATES.BATTERY) {
       setRgbLedBlink(false); // No blink in battery state
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
       setRgbLedColor("red");
       // Animation: red -> orange -> green
       timers.push(setTimeout(() => {
@@ -234,8 +234,6 @@ function App() {
         }, 765));
       }, 765));
     } else if (state === STATES.SELECTTHRESHOLD) {
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
       setRgbLedBlink(false);
       // Blink green LED with 200ms pauses, continuously
       const blink = () => {
@@ -245,8 +243,6 @@ function App() {
       };
       blink();
     } else if (state === STATES.SELECTMULTIPLICATOR) {
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
       setRgbLedBlink(false);
       // Blink orange LED with 200ms pauses, continuously
       const blink = () => {
@@ -256,8 +252,6 @@ function App() {
       };
       blink();
     } else if (state === STATES.CHANGETHRESHOLD) {
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
       setRgbLedBlink(false);
       // Blink green LED as often as soilLevel, then 2s pause, repeat
       const blink = () => {
@@ -275,8 +269,6 @@ function App() {
       };
       blink();
     } else if (state === STATES.CHANGEMULTIPLICATOR) {
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
       setRgbLedBlink(false);
       // Blink orange LED as often as multiplicator, then 2s pause, repeat
       const blink = () => {
@@ -294,8 +286,6 @@ function App() {
       };
       blink();
     } else if (state === STATES.SHOWSOILMOISTURE) {
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
       setRgbLedBlink(false);
       // Start blinking rgb led according to soilMoisture
       const blink = () => {
@@ -313,15 +303,11 @@ function App() {
       };
       blink();
     } else if (state === STATES.MANUAL) {
-      setBlueLedBlink(true);
-      setBlueLedColor("blue");
       setRgbLedColor("transparent");
       setRgbLedBlink(false);
     } else if (state === STATES.SLEEP) {
       setRgbLedColor("transparent");
       setRgbLedBlink(false);
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
       // Only blink 2x red if sleepByTimeout is true
       if (sleepByTimeout) {
         let blinkCount = 0;
@@ -373,6 +359,16 @@ function App() {
     };
   }, [state]);
 
+  // End manual watering just like a short press; each session gets a new timer.
+  useEffect(() => {
+    if (state !== STATES.MANUAL) return undefined;
+    const timer = setTimeout(() => {
+      setValveState("CLOSED");
+      setState(STATES.SHOWSOILMOISTURE);
+    }, MANUAL_WATERING_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
+
   // Environmental changes affect automatic watering. OFF and manual watering
   // take precedence, including when moisture changes in those states.
   const previousEnvironment = React.useRef({ soilMoisture, soilLevel, state });
@@ -411,28 +407,6 @@ function App() {
       return () => clearTimeout(timer);
     }
   }, [valveState]);
-
-  // Control blue LED based on valveState, except in MANUAL state
-  useEffect(() => {
-    // Only control blue LED for valveState if not in MANUAL, OFF, or SLEEP state
-    if (state !== STATES.MANUAL && state !== STATES.OFF && state !== STATES.SLEEP) {
-      if (valveState === "OPEN") {
-        setBlueLedBlink(false);
-        setBlueLedColor("blue");
-      } else {
-        setBlueLedBlink(false);
-        setBlueLedColor("transparent");
-      }
-    }
-  }, [valveState, state, soilLevel, soilMoisture]);
-
-  // Ensure blue LED is off in OFF and SLEEP states
-  useEffect(() => {
-    if (state === STATES.OFF || state === STATES.SLEEP) {
-      setBlueLedBlink(false);
-      setBlueLedColor("transparent");
-    }
-  }, [state]);
 
   const getPressType = (duration) => {
     if (duration < LONG_PRESS_MS / 1000) return PRESS_TYPES.SHORT;
@@ -476,9 +450,7 @@ function App() {
   const doubleGreenBlink = (cb) => {
     setState(STATES.TRANSITION); // Set to a special state to block other animations
     setRgbLedBlink(false);
-    setBlueLedBlink(false);
     setRgbLedColor("transparent");
-    setBlueLedColor("transparent");
     let count = 0;
     let on = false;
     setTimeout(() => {
@@ -526,9 +498,7 @@ function App() {
   const blinkRedThreeTimes = (cb) => {
     setState(STATES.TRANSITION); // Block other animations
     setRgbLedBlink(false);
-    setBlueLedBlink(false);
     setRgbLedColor("transparent");
-    setBlueLedColor("transparent");
     let count = 0;
     let on = false;
     const blink = () => {

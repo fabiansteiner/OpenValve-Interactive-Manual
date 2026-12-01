@@ -288,4 +288,70 @@ describe("OpenValve button press timing", () => {
     setMoisture(1);
     expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
   });
+
+  test.each([1, 9])('editing Additional Time preserves the valve indicator at moisture %i', (moisture) => {
+    openMoistureSlider();
+    setMoisture(moisture);
+    enterThresholdSelection();
+    shortPress();
+    pointerDown(); advance(1100); pointerUp(); advance(700); pointerId++;
+    expect(stateTitle()).toBe('Change Additional Time:1');
+    const expectedColor = moisture <= 3 ? 'blue' : 'transparent';
+    for (const value of [2, 3, 4, 5, 1]) {
+      shortPress();
+      expect(stateTitle()).toBe(`Change Additional Time:${value}`);
+      expect(container.querySelector('.blue-led').style.backgroundColor).toBe(expectedColor);
+      expect(container.querySelector('.blue-led').classList.contains('blink-blue')).toBe(false);
+    }
+  });
+
+  const startManualWatering = () => {
+    pointerDown(); advance(1000); pointerUp(); pointerId++;
+    expect(stateTitle()).toBe('Manually Open');
+    expect(container.querySelector('.blue-led').classList.contains('blink-blue')).toBe(true);
+  };
+
+  test('manual watering closes and displays soil moisture at exactly 15 minutes', () => {
+    openMoistureSlider();
+    enterBattery(); shortPress(); startManualWatering();
+    advance(450000);
+    setMoisture(1); // Changing the environment must not restart the manual timer.
+    advance(449999);
+    expect(stateTitle()).toBe('Manually Open');
+    advance(1);
+    expect(stateTitle()).toBe('Display Current Soil Moisture');
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve closed');
+    expect(container.querySelector('.blue-led').style.backgroundColor).toBe('transparent');
+    expect(container.querySelector('.blue-led').classList.contains('blink-blue')).toBe(false);
+    setMoisture(9);
+    setMoisture(1);
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
+  });
+
+  test.each(['stop', 'power off'])('leaving manual watering by %s cancels its expiry', (action) => {
+    enterBattery(); shortPress(); startManualWatering();
+    advance(600000);
+    if (action === 'stop') {
+      shortPress();
+    } else {
+      pointerDown(); advance(3000); advance(2000); pointerUp(); pointerId++;
+    }
+    advance(900000);
+    expect(stateTitle()).toBe(action === 'stop' ? 'Display Current Soil Moisture' : 'Off');
+    expect(container.querySelector('.blue-led').style.backgroundColor).toBe('transparent');
+  });
+
+  test('a new manual watering session gets a fresh 15 minutes', () => {
+    enterBattery(); shortPress(); startManualWatering();
+    advance(600000);
+    shortPress();
+    startManualWatering();
+    advance(300000);
+    expect(stateTitle()).toBe('Manually Open');
+    advance(599999);
+    expect(stateTitle()).toBe('Manually Open');
+    advance(1);
+    expect(stateTitle()).toBe('Display Current Soil Moisture');
+    expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve closed');
+  });
 });
