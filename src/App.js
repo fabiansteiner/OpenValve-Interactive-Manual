@@ -893,6 +893,7 @@ function App() {
                 <div
                   key={idx}
                   className="state-action-row"
+                  lang={["en", "de", "ro"].includes(lang) ? lang : "en"}
                   style={{ opacity: isDisabled ? 0.4 : 1, pointerEvents: isDisabled ? 'none' : undefined }}
                 >
                   <span className="state-action-dot" style={{ background: action.color }} />

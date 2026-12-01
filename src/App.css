@@ -394,7 +394,9 @@ body, html {
   }
 
   .state-action-row {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 20px 80px 16px minmax(0, 1fr);
+    gap: 4px;
   }
 
   .state-info-title {
@@ -415,22 +417,29 @@ body, html {
     height: 20px;
     min-height: 20px;
     max-height: 20px;
-    margin-right: 4px;
+    margin-right: 0;
     border: 1px solid #fff3;
   }
   .state-action-label {
-    min-width: 75px; /* Increased to fit 'Very Long Press' */
-    max-width: 75px;
-    font-size: 0.88em;
+    min-width: 0;
+    max-width: none;
+    font-size: 13.5px;
+    line-height: 1.4;
+    hyphens: auto;
+    overflow-wrap: anywhere;
   }
   .state-action-arrow {
-    font-size: 1.1em;
-
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
   }
   .state-action-desc {
-    font-size: 0.91em;
-    flex-basis: calc(100% - 32px);
-    margin-left: 32px;
+    margin-left: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    hyphens: auto;
   }
 
 
