@@ -143,7 +143,7 @@ describe("OpenValve button press timing", () => {
 
     advance(1000);
     advance(800);
-    expect(stateTitle()).toBe("Change Opening Threshold:1");
+    expect(stateTitle()).toBe("Change Opening Threshold:3");
 
     advance(1200);
     expect(feedback().textContent).toContain("Very Long Press");
@@ -183,7 +183,7 @@ describe("OpenValve button press timing", () => {
     advance(1100);
     pointerUp();
     advance(700);
-    expect(stateTitle()).toBe("Change Opening Threshold:1");
+    expect(stateTitle()).toBe("Change Opening Threshold:3");
     pointerId += 1;
 
     pointerDown();
@@ -235,11 +235,13 @@ describe("OpenValve button press timing", () => {
   test('moisture slider works in sleep, at threshold, and above threshold', () => {
     openMoistureSlider();
     expect(stateTitle()).toBe('Sleep');
-    setMoisture(1);
+    expect(container.querySelector('.floating-moisture-current').textContent).toBe('5/9');
+    expect(container.querySelector('.floating-moisture-threshold-value').textContent).toBe('3');
+    setMoisture(3);
     expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
-    setMoisture(2);
+    setMoisture(4);
     expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve closed');
-    expect(container.querySelector('.floating-moisture-current').textContent).toBe('2/9');
+    expect(container.querySelector('.floating-moisture-current').textContent).toBe('4/9');
   });
 
   test('device button presses do not dismiss the open mobile slider', () => {
@@ -251,12 +253,12 @@ describe("OpenValve button press timing", () => {
 
   test('threshold marker follows device edits and automatic watering uses the new value', () => {
     openMoistureSlider();
-    setMoisture(2);
+    setMoisture(4);
     enterThresholdSelection();
     pointerDown(); advance(1100); pointerUp(); advance(700); pointerId++;
-    expect(stateTitle()).toBe('Change Opening Threshold:1');
+    expect(stateTitle()).toBe('Change Opening Threshold:3');
     shortPress();
-    expect(container.querySelector('.floating-moisture-threshold-label').textContent).toContain('2');
+    expect(container.querySelector('.floating-moisture-threshold-label').textContent).toContain('4');
     expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
   });
 

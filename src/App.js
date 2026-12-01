@@ -149,8 +149,8 @@ function App() {
   const [rgbLedBlink, setRgbLedBlink] = useState(false);
   const [blueLedColor, setBlueLedColor] = useState("transparent"); // New state for blue LED color
   const [batteryLevel, setBatteryLevel] = useState("moderate"); // New state for battery level: 'full', 'moderate', 'empty'
-  const [soilMoisture, setSoilMoisture] = useState(4); // New state for soil moisture
-  const [soilLevel, setSoilLevel] = useState(1); // New state for soilLevel
+  const [soilMoisture, setSoilMoisture] = useState(5); // New state for soil moisture
+  const [soilLevel, setSoilLevel] = useState(3); // New state for soilLevel
   const [multiplicator, setMultiplicator] = useState(1); // New state for multiplicator, initially 1
   const [isPressed, setIsPressed] = useState(false);
   const [timeoutCounter, setTimeoutCounter] = useState(TIMEOUT_SECONDS); // TIMEOUT_SECONDS seconds timeout

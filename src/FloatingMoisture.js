@@ -164,6 +164,9 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
             </span>
             <span className="floating-moisture-info-glyph" aria-hidden="true" />
           </button>
+          <div className="floating-moisture-reading">
+            <span className="floating-moisture-current">{moisture}<small>/9</small></span>
+          </div>
           <div className="floating-moisture-scale">
             <span className="floating-moisture-wet">{uiText.moistureWet}</span>
             <span className="floating-moisture-dry">{uiText.moistureDry}</span>
@@ -185,9 +188,6 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
               aria-describedby="floating-moisture-description"
               className="floating-moisture-range"
             />
-          </div>
-          <div className="floating-moisture-panel-footer">
-            <span className="floating-moisture-current">{moisture}<small>/9</small></span>
           </div>
           <span id="floating-moisture-description" className="moisture-sr-only">{uiText.moistureThresholdDescription(threshold)}</span>
         </div>
