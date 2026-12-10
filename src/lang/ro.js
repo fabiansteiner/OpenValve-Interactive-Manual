@@ -53,45 +53,45 @@ export const stateDescriptions = {
 
 export const possibleActions = {
   OFF: [
-    { label: 'Apăsare foarte lungă', color: '#f44336', targetState: 'BATTERY', desc: 'Porniți dispozitivul' },
+    { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'BATTERY', desc: 'Porniți dispozitivul' },
   ],
   BATTERY: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'SHOWSOILMOISTURE', desc: 'Afișează Umiditatea curentă a solului' },
-    { label: 'Apăsare lungă', color: '#ff9800', targetState: 'SELECTTHRESHOLD', desc: 'Modifică Setările de irigare' },
-    { label: 'Apăsare foarte lungă', color: '#f44336', targetState: 'OFF', desc: 'Oprește' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Afișează Umiditatea curentă a solului' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'SELECTTHRESHOLD', desc: 'Modifică Setările de irigare' },
+    { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   MANUAL: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'SHOWSOILMOISTURE', desc: 'Închide supapa și Afișează Umiditatea curentă a solului' },
-    { label: 'Apăsare foarte lungă', color: '#f44336', targetState: 'OFF', desc: 'Oprește' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Închide supapa și Afișează Umiditatea curentă a solului' },
+    { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   SLEEP: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'BATTERY', desc: 'Afișează Nivelul bateriei' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Afișează Nivelul bateriei' },
   ],
   SELECTTHRESHOLD: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'SELECTMULTIPLICATOR', desc: 'Selectează Timp suplimentar' },
-    { label: 'Apăsare lungă', color: '#ff9800', targetState: 'CHANGETHRESHOLD', desc: 'Modifică Pragul de deschidere' },
-    { label: 'Apăsare foarte lungă', color: '#f44336', targetState: 'OFF', desc: 'Oprește' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SELECTMULTIPLICATOR', desc: 'Selectează Timp suplimentar' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'CHANGETHRESHOLD', desc: 'Modifică Pragul de deschidere' },
+    { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   SELECTMULTIPLICATOR: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'SELECTTHRESHOLD', desc: 'Selectează Pragul de deschidere' },
-    { label: 'Apăsare lungă', color: '#ff9800', targetState: 'CHANGEMULTIPLICATOR', desc: 'Modifică Timpul suplimentar' },
-    { label: 'Apăsare foarte lungă', color: '#f44336', targetState: 'OFF', desc: 'Oprește' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SELECTTHRESHOLD', desc: 'Selectează Pragul de deschidere' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'CHANGEMULTIPLICATOR', desc: 'Modifică Timpul suplimentar' },
+    { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   CHANGETHRESHOLD: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'CHANGETHRESHOLD', desc: 'Creșteți pragul de deschidere' },
-    { label: 'Apăsare lungă', color: '#ff9800', targetState: 'SLEEP', desc: 'Mod repaus' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'CHANGETHRESHOLD', desc: 'Creșteți pragul de deschidere' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'SLEEP', desc: 'Mod repaus' },
   ],
   CHANGEMULTIPLICATOR: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'CHANGEMULTIPLICATOR', desc: 'Crește Timpul suplimentar' },
-    { label: 'Apăsare lungă', color: '#ff9800', targetState: 'SLEEP', desc: 'Mod repaus' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'CHANGEMULTIPLICATOR', desc: 'Crește Timpul suplimentar' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'SLEEP', desc: 'Mod repaus' },
   ],
   SHOWSOILMOISTURE: [
-    { label: 'Apăsare scurtă', color: '#4caf50', targetState: 'BATTERY', desc: 'Afișează Nivelul bateriei' },
-    { label: 'Apăsare lungă', color: '#ff9800', targetState: 'MANUAL', desc: 'Deschide supapa manual' },
-    { label: 'Apăsare foarte lungă', color: '#f44336', targetState: 'OFF', desc: 'Oprește' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Afișează Nivelul bateriei' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'MANUAL', desc: 'Deschide supapa manual' },
+    { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   ERRORSTATE: [
-    { label: 'Apăsare foarte lungă', color: '#f44336', targetState: 'OFF', desc: 'Resetează Dispozitivul' },
+    { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Resetează Dispozitivul' },
   ],
   TRANSITION: [],
 };

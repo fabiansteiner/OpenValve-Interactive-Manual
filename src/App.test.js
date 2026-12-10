@@ -14,6 +14,9 @@ describe("OpenValve button press timing", () => {
   const button = () => container.querySelector("button.button");
   const stateTitle = () => container.querySelector(".state-info-title")?.textContent.trim() ?? "";
   const feedback = () => container.querySelector(".press-type-feedback");
+  const feedbackLevel = () => feedback()?.querySelectorAll('.press-marker polygon[opacity="1"]').length;
+  const actionLevels = () => [...container.querySelectorAll('.state-action-dot')].map(marker => marker.querySelectorAll('polygon[opacity="1"]').length);
+  const feedbackOpacities = () => [...feedback().querySelectorAll('.press-marker polygon')].map(polygon => Number(polygon.getAttribute('opacity')));
 
   const dispatchPointer = (type) => {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true });
@@ -84,13 +87,22 @@ describe("OpenValve button press timing", () => {
 
     expect(stateTitle()).toBe("Sleep");
     expect(feedback().textContent).toContain("Short Press");
+    expect(feedbackLevel()).toBe(1);
+    expect(feedbackOpacities()).toEqual([1, 0.3, 0.3]);
     expect(feedback().classList.contains("confirmed")).toBe(false);
+    expect(feedback().firstElementChild.className).toBe('press-type-check');
+    expect(feedback().querySelector('.press-type-check').getAttribute('aria-hidden')).toBe('true');
+    expect(feedback().querySelector('.press-type-name').textContent).toBe('Short Press');
+    const feedbackColumns = [...feedback().children].map(element => element.className);
 
     pointerUp();
 
     expect(stateTitle()).toBe("Display Battery Level");
+    expect(actionLevels()).toEqual([1, 2, 3]);
     expect(feedback().textContent).toContain("✓ Short Press");
     expect(feedback().classList.contains("confirmed")).toBe(true);
+    expect([...feedback().children].map(element => element.className)).toEqual(feedbackColumns);
+    expect(feedback().querySelector('.press-type-name').textContent).toBe('Short Press');
 
     advance(700);
     expect(container.querySelector(".press-type-label").classList.contains("fading")).toBe(true);
@@ -110,6 +122,8 @@ describe("OpenValve button press timing", () => {
 
     expect(container.querySelector(".state-info-card")).toBeNull();
     expect(feedback().textContent).toContain("✓ Long Press");
+    expect(feedbackLevel()).toBe(2);
+    expect(feedbackOpacities()).toEqual([1, 1, 0.3]);
 
     advance(300);
     pointerUp();
@@ -130,10 +144,39 @@ describe("OpenValve button press timing", () => {
 
     advance(1200);
     expect(feedback().textContent).toContain("✓ Very Long Press");
+    expect(feedbackLevel()).toBe(3);
+    expect(feedbackOpacities()).toEqual([1, 1, 1]);
     expect(container.querySelector(".press-progress-confirmed").getAttribute("stroke-dashoffset")).toBe("0");
 
     advance(2000);
     expect(stateTitle()).toBe("Off");
+    expect(actionLevels()).toEqual([3]);
+    pointerUp();
+  });
+
+  test.each(['en', 'de', 'ro'])('%s uses matching nested octagon markers for active feedback and nonconsecutive action rows', (language) => {
+    act(() => container.querySelector('.lang-dropdown-toggle').click());
+    const option = [...container.querySelectorAll('.lang-dropdown-item')].find(item => item.textContent === language.toUpperCase());
+    act(() => option.click());
+    shortPress();
+    expect(actionLevels()).toEqual([1, 2, 3]);
+    expect(feedbackLevel()).toBe(1);
+    expect([...container.querySelectorAll('.state-action-dot')].map(marker =>
+      [...marker.querySelectorAll('polygon')].map(polygon => Number(polygon.getAttribute('opacity')))
+    )).toEqual([[1, 0.3, 0.3], [1, 1, 0.3], [1, 1, 1]]);
+    const marker = feedback().querySelector('.press-marker');
+    expect(marker.getAttribute('aria-hidden')).toBe('true');
+    shortPress();
+    pointerDown(); advance(1000);
+    expect(feedbackLevel()).toBe(2);
+    expect(actionLevels()).toEqual([1, 3]); // Manual mode has no long-press action.
+    const violet = container.querySelector('.press-progress-confirmed').getAttribute('stroke');
+    advance(2000);
+    expect(feedbackLevel()).toBe(3);
+    expect(container.querySelector('.press-progress-confirmed').getAttribute('stroke')).toBe(violet);
+    expect(container.querySelector('.press-progress-confirmed').getAttribute('stroke-dashoffset')).toBe('0');
+    advance(2000);
+    expect(actionLevels()).toEqual([3]);
     pointerUp();
   });
 

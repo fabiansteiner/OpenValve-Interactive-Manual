@@ -53,45 +53,45 @@ export const stateDescriptions = {
 
 export const possibleActions = {
   OFF: [
-    { label: 'Sehr langer Tastendruck', color: '#f44336', targetState: 'BATTERY', desc: 'Gerät einschalten' },
+    { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'BATTERY', desc: 'Gerät einschalten' },
   ],
   BATTERY: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'SHOWSOILMOISTURE', desc: 'Aktuelle Bodenfeuchte anzeigen' },
-    { label: 'Langer Tastendruck', color: '#ff9800', targetState: 'SELECTTHRESHOLD', desc: 'Bewässerungseinstellungen ändern' },
-    { label: 'Sehr langer Tastendruck', color: '#f44336', targetState: 'OFF', desc: 'Ausschalten' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Aktuelle Bodenfeuchte anzeigen' },
+    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'SELECTTHRESHOLD', desc: 'Bewässerungseinstellungen ändern' },
+    { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Ausschalten' },
   ],
   MANUAL: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'SHOWSOILMOISTURE', desc: 'Ventil schließen und aktuelle Bodenfeuchte anzeigen' },
-    { label: 'Sehr langer Tastendruck', color: '#f44336', targetState: 'OFF', desc: 'Ausschalten' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Ventil schließen und aktuelle Bodenfeuchte anzeigen' },
+    { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Ausschalten' },
   ],
   SLEEP: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'BATTERY', desc: 'Batteriestand anzeigen' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Batteriestand anzeigen' },
   ],
   SELECTTHRESHOLD: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'SELECTMULTIPLICATOR', desc: 'Zusätzliche Zeit auswählen' },
-    { label: 'Langer Tastendruck', color: '#ff9800', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwellenwert ändern' },
-    { label: 'Sehr langer Tastendruck', color: '#f44336', targetState: 'OFF', desc: 'Ausschalten' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'SELECTMULTIPLICATOR', desc: 'Zusätzliche Zeit auswählen' },
+    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwellenwert ändern' },
+    { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Ausschalten' },
   ],
   SELECTMULTIPLICATOR: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'SELECTTHRESHOLD', desc: 'Öffnungsschwellenwert auswählen' },
-    { label: 'Langer Tastendruck', color: '#ff9800', targetState: 'CHANGEMULTIPLICATOR', desc: 'Zusätzliche Zeit ändern' },
-    { label: 'Sehr langer Tastendruck', color: '#f44336', targetState: 'OFF', desc: 'Ausschalten' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'SELECTTHRESHOLD', desc: 'Öffnungsschwellenwert auswählen' },
+    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'CHANGEMULTIPLICATOR', desc: 'Zusätzliche Zeit ändern' },
+    { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Ausschalten' },
   ],
   CHANGETHRESHOLD: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwellenwert erhöhen' },
-    { label: 'Langer Tastendruck', color: '#ff9800', targetState: 'SLEEP', desc: 'Schlafmodus' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwellenwert erhöhen' },
+    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'SLEEP', desc: 'Schlafmodus' },
   ],
   CHANGEMULTIPLICATOR: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'CHANGEMULTIPLICATOR', desc: 'Zusätzliche Zeit erhöhen' },
-    { label: 'Langer Tastendruck', color: '#ff9800', targetState: 'SLEEP', desc: 'Schlafmodus' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'CHANGEMULTIPLICATOR', desc: 'Zusätzliche Zeit erhöhen' },
+    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'SLEEP', desc: 'Schlafmodus' },
   ],
   SHOWSOILMOISTURE: [
-    { label: 'Kurzer Tastendruck', color: '#4caf50', targetState: 'BATTERY', desc: 'Batteriestand anzeigen' },
-    { label: 'Langer Tastendruck', color: '#ff9800', targetState: 'MANUAL', desc: 'Ventil manuell öffnen' },
-    { label: 'Sehr langer Tastendruck', color: '#f44336', targetState: 'OFF', desc: 'Ausschalten' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Batteriestand anzeigen' },
+    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'MANUAL', desc: 'Ventil manuell öffnen' },
+    { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Ausschalten' },
   ],
   ERRORSTATE: [
-    { label: 'Sehr langer Tastendruck', color: '#f44336', targetState: 'OFF', desc: 'Gerät zurücksetzen' },
+    { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Gerät zurücksetzen' },
   ],
   TRANSITION: [],
 };

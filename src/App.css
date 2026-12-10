@@ -4,8 +4,11 @@
 /* Easy font change: use --main-font variable */
 :root {
   --main-font: 'Open Sans', Arial, sans-serif;
+  /* Keep the centered device still when changing cards adds a scrollbar. */
+  scrollbar-gutter: stable;
 }
 .App {
+  --press-marker-size: 28px;
   text-align: center;
   padding: 15px 15px;
   font-family: var(--main-font);
@@ -193,19 +196,36 @@ body, html {
   border-radius: 8px;
   padding: 6px 8px;
 }
+.press-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--press-marker-size);
+  height: var(--press-marker-size);
+  box-sizing: border-box;
+  border: 0;
+  color: var(--press-color);
+}
+.press-marker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+}
 .state-action-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  min-width: 24px;
-  max-width: 24px;
-  height: 24px;
-  min-height: 24px;
-  max-height: 24px;
-  border-radius: 50%;
+  width: var(--press-marker-size);
+  min-width: var(--press-marker-size);
+  max-width: var(--press-marker-size);
+  height: var(--press-marker-size);
+  min-height: var(--press-marker-size);
+  max-height: var(--press-marker-size);
   margin-right: 4px;
-  border: 2px solid #fff3;
   box-sizing: border-box;
 }
 .state-action-label {
@@ -243,12 +263,13 @@ body, html {
 /* Press type label above the button */
 .press-type-label {
   width: 100%;
+  color: #3b3448;
   margin-bottom: 14px;
   font-weight: bold;
   font-size: 1.1em;
   opacity: 1;
   transition: color 0.2s, opacity 0.18s ease-out;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.18);
+  text-shadow: 0 1px 2px #ffffffb3;
   min-height: 24px;
   letter-spacing: 0.5px;
   user-select: none;
@@ -257,7 +278,9 @@ body, html {
   align-items: center;
   justify-content: center;
   position: relative;
-  z-index: 3; /* Ensure label is above blue LED */
+  /* Preserve the spacer below, and display feedback 8px above the upper LED. */
+  top: -74px;
+  z-index: 3;
 }
 
 .press-type-label.fading {
@@ -265,10 +288,17 @@ body, html {
 }
 
 .press-type-feedback {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 20px var(--press-marker-size) max-content;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  transform-origin: center;
 }
+.press-type-check { display: grid; place-items: center; width: 20px; opacity: 0; }
+.press-type-feedback.confirmed .press-type-check { opacity: 1; }
+.press-type-name { white-space: nowrap; }
 
 .press-type-feedback.confirmed {
   animation: pressConfirmationPulse var(--press-confirmation-pulse-duration, 300ms) ease-out;
@@ -388,6 +418,8 @@ body, html {
 }
 
 @media (max-width: 400px) {
+  .App { --press-marker-size: 26px; }
+  .press-type-label { font-size: 1em; letter-spacing: 0; }
   .state-info-card {
     max-width: 98vw;
     position: relative;
@@ -396,7 +428,7 @@ body, html {
 
   .state-action-row {
     display: grid;
-    grid-template-columns: 20px 80px 16px minmax(0, 1fr);
+    grid-template-columns: var(--press-marker-size) 80px 16px minmax(0, 1fr);
     gap: 4px;
   }
 
@@ -412,14 +444,7 @@ body, html {
   }
 
   .state-action-dot {
-    width: 20px;
-    min-width: 20px;
-    max-width: 20px;
-    height: 20px;
-    min-height: 20px;
-    max-height: 20px;
     margin-right: 0;
-    border: 1px solid #fff3;
   }
   .state-action-label {
     min-width: 0;

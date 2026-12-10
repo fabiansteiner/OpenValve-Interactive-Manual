@@ -36,10 +36,11 @@ const PRESS_TYPES = Object.freeze({
   VERY_LONG: "VERY_LONG"
 });
 
-const PRESS_COLORS = Object.freeze({
-  [PRESS_TYPES.SHORT]: "#4caf50",
-  [PRESS_TYPES.LONG]: "#ff9800",
-  [PRESS_TYPES.VERY_LONG]: "#f44336"
+const PRESS_COLOR = "#8B5CF6";
+const PRESS_LEVELS = Object.freeze({
+  [PRESS_TYPES.SHORT]: 1,
+  [PRESS_TYPES.LONG]: 2,
+  [PRESS_TYPES.VERY_LONG]: 3
 });
 
 const STATES = Object.freeze({
@@ -55,6 +56,24 @@ const STATES = Object.freeze({
   ERRORSTATE: "ERRORSTATE",
   TRANSITION: "TRANSITION" // Special state for blocking animations during transitions
 });
+
+function PressMarker({ type, className = "" }) {
+  return (
+    <span className={`press-marker ${className}`} data-press-type={type} aria-hidden="true">
+      <svg viewBox="0 0 32 32" focusable="false" aria-hidden="true">
+        {[0.5, 0.75, 1].map((scale, index) => (
+          <polygon
+            key={scale}
+            points="10 2 22 2 30 10 30 22 22 30 10 30 2 22 2 10"
+            transform={`translate(16 16) scale(${scale}) translate(-16 -16)`}
+            vectorEffect="non-scaling-stroke"
+            opacity={index < PRESS_LEVELS[type] ? 1 : 0.3}
+          />
+        ))}
+      </svg>
+    </span>
+  );
+}
 
 function DetailedDescription({ text, uiText }) {
   const [expanded, setExpanded] = React.useState(false);
@@ -711,12 +730,11 @@ function App() {
     : (pressConfirmation?.duration ?? 0);
   const displayedPressType = pressConfirmation?.type ?? getPressType(displayedPressDuration);
   const displayedPressLabel = getPressTypeLabel(displayedPressType);
-  const displayedPressColor = PRESS_COLORS[displayedPressType];
   const showPressFeedback = isPressed || Boolean(pressConfirmation);
   const pressFeedbackConfirmed = Boolean(pressConfirmation);
 
   return (
-    <div className="App">
+    <div className="App" style={{ '--press-color': PRESS_COLOR }}>
       <LogoTopLeft />
       <LanguageDropdown currentLang={lang} onChange={setLang} />
       <WaterBackground valveState={valveState} />
@@ -764,7 +782,6 @@ function App() {
           {/* Always reserve space for the press type label above the button */}
           <div
             className={`press-type-label${showPressFeedback ? ' visible' : ''}${pressConfirmation?.fading ? ' fading' : ''}`}
-            style={{ color: showPressFeedback ? displayedPressColor : 'transparent' }}
             role="status"
             aria-live="polite"
             aria-atomic="true"
@@ -777,8 +794,9 @@ function App() {
                   ? `${displayedPressLabel}, ${uiText.pressConfirmed}`
                   : displayedPressLabel}
               >
-                {pressFeedbackConfirmed && <span aria-hidden="true">✓ </span>}
-                {displayedPressLabel}
+                <span className="press-type-check" aria-hidden="true">✓ </span>
+                <PressMarker type={displayedPressType} className="press-feedback-marker" />
+                <span className="press-type-name">{displayedPressLabel}</span>
               </span>
             )}
           </div>
@@ -808,13 +826,13 @@ function App() {
                     key={pressConfirmation?.id ?? 'active-progress'}
                     className={pressFeedbackConfirmed ? 'press-progress-confirmed' : ''}
                     cx="28" cy="28" r="24"
-                    stroke={displayedPressColor}
+                    stroke={PRESS_COLOR}
                     strokeWidth="5"
                     fill="none"
                     strokeLinecap="round"
                     strokeDasharray={2 * Math.PI * 24}
                     strokeDashoffset={2 * Math.PI * 24 * (1 - Math.min(displayedPressDuration / (VERY_LONG_PRESS_MS / 1000), 1))}
-                    style={{ transition: 'stroke-dashoffset 0.02s linear, stroke 0.1s', color: displayedPressColor }}
+                    style={{ transition: 'stroke-dashoffset 0.02s linear, stroke 0.1s', color: PRESS_COLOR }}
                   />
                 )}
               </svg>
@@ -866,7 +884,7 @@ function App() {
                   lang={["en", "de", "ro"].includes(lang) ? lang : "en"}
                   style={{ opacity: isDisabled ? 0.4 : 1, pointerEvents: isDisabled ? 'none' : undefined }}
                 >
-                  <span className="state-action-dot" style={{ background: action.color }} />
+                  <PressMarker type={action.pressType} className="state-action-dot" />
                   <span className="state-action-label">{action.label}</span>
                   <span className="state-action-arrow">→</span>
                   <span className="state-action-desc">{action.desc}</span>

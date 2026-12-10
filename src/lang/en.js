@@ -53,45 +53,45 @@ export const stateDescriptions = {
 
 export const possibleActions = {
   OFF: [
-    { label: 'Very Long Press', color: '#f44336', targetState: 'BATTERY', desc: 'Turn on device' },
+    { label: 'Very Long Press', pressType: 'VERY_LONG', targetState: 'BATTERY', desc: 'Turn on device' },
   ],
   BATTERY: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'SHOWSOILMOISTURE', desc: 'Display Current Soil Moisture' },
-    { label: 'Long Press', color: '#ff9800', targetState: 'SELECTTHRESHOLD', desc: 'Change Irrigation Settings' },
-    { label: 'Very Long Press', color: '#f44336', targetState: 'OFF', desc: 'Turn Off' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Display Current Soil Moisture' },
+    { label: 'Long Press', pressType: 'LONG', targetState: 'SELECTTHRESHOLD', desc: 'Change Irrigation Settings' },
+    { label: 'Very Long Press', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Turn Off' },
   ],
   MANUAL: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'SHOWSOILMOISTURE', desc: 'Close Valve and Display Current Soil Moisture' },
-    { label: 'Very Long Press', color: '#f44336', targetState: 'OFF', desc: 'Turn Off' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Close Valve and Display Current Soil Moisture' },
+    { label: 'Very Long Press', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Turn Off' },
   ],
   SLEEP: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'BATTERY', desc: 'Display Battery Level' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Display Battery Level' },
   ],
   SELECTTHRESHOLD: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'SELECTMULTIPLICATOR', desc: 'Select Additional Time' },
-    { label: 'Long Press', color: '#ff9800', targetState: 'CHANGETHRESHOLD', desc: 'Change Opening Threshold' },
-    { label: 'Very Long Press', color: '#f44336', targetState: 'OFF', desc: 'Turn Off' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'SELECTMULTIPLICATOR', desc: 'Select Additional Time' },
+    { label: 'Long Press', pressType: 'LONG', targetState: 'CHANGETHRESHOLD', desc: 'Change Opening Threshold' },
+    { label: 'Very Long Press', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Turn Off' },
   ],
   SELECTMULTIPLICATOR: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'SELECTTHRESHOLD', desc: 'Select Opening Threshold' },
-    { label: 'Long Press', color: '#ff9800', targetState: 'CHANGEMULTIPLICATOR', desc: 'Change Additional Time' },
-    { label: 'Very Long Press', color: '#f44336', targetState: 'OFF', desc: 'Turn Off' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'SELECTTHRESHOLD', desc: 'Select Opening Threshold' },
+    { label: 'Long Press', pressType: 'LONG', targetState: 'CHANGEMULTIPLICATOR', desc: 'Change Additional Time' },
+    { label: 'Very Long Press', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Turn Off' },
   ],
   CHANGETHRESHOLD: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'CHANGETHRESHOLD', desc: 'Increase Opening Threshold' },
-    { label: 'Long Press', color: '#ff9800', targetState: 'SLEEP', desc: 'Sleep' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'CHANGETHRESHOLD', desc: 'Increase Opening Threshold' },
+    { label: 'Long Press', pressType: 'LONG', targetState: 'SLEEP', desc: 'Sleep' },
   ],
   CHANGEMULTIPLICATOR: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'CHANGEMULTIPLICATOR', desc: 'Increase Additional Time' },
-    { label: 'Long Press', color: '#ff9800', targetState: 'SLEEP', desc: 'Sleep' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'CHANGEMULTIPLICATOR', desc: 'Increase Additional Time' },
+    { label: 'Long Press', pressType: 'LONG', targetState: 'SLEEP', desc: 'Sleep' },
   ],
   SHOWSOILMOISTURE: [
-    { label: 'Short Press', color: '#4caf50', targetState: 'BATTERY', desc: 'Display Battery Level' },
-    { label: 'Long Press', color: '#ff9800', targetState: 'MANUAL', desc: 'Manually opens the valve' },
-    { label: 'Very Long Press', color: '#f44336', targetState: 'OFF', desc: 'Turn Off' },
+    { label: 'Short Press', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Display Battery Level' },
+    { label: 'Long Press', pressType: 'LONG', targetState: 'MANUAL', desc: 'Manually opens the valve' },
+    { label: 'Very Long Press', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Turn Off' },
   ],
   ERRORSTATE: [
-    { label: 'Very Long Press', color: '#f44336', targetState: 'OFF', desc: 'Reset Device' },
+    { label: 'Very Long Press', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Reset Device' },
   ],
   TRANSITION: [],
 };
