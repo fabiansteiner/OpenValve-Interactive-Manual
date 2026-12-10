@@ -174,6 +174,7 @@ function App() {
   const [timeoutCounter, setTimeoutCounter] = useState(TIMEOUT_SECONDS); // TIMEOUT_SECONDS seconds timeout
   const [sleepByTimeout, setSleepByTimeout] = useState(false); // Track if sleep was entered by timeout
   const [pressDuration, setPressDuration] = useState(0); // Track how long the button is pressed
+  const [pressPointerType, setPressPointerType] = useState("mouse");
   const [pressConfirmation, setPressConfirmation] = useState(null);
   const [valveState, setValveState] = useState("CLOSED"); // New state: 'OPEN' or 'CLOSED'
   const [popupMessage, setPopupMessage] = useState("");
@@ -656,6 +657,9 @@ function App() {
 
     const pointerId = event.pointerId ?? "primary";
     activePointerRef.current = pointerId;
+    // Choose feedback from this gesture, including on devices with both touch and a mouse.
+    // Retain the choice through confirmation until the next accepted press.
+    setPressPointerType(event.pointerType || "mouse");
     longPressTriggeredRef.current = false;
     veryLongPressTriggeredRef.current = false;
     pressStartRef.current = Date.now();
@@ -732,6 +736,8 @@ function App() {
   const displayedPressLabel = getPressTypeLabel(displayedPressType);
   const showPressFeedback = isPressed || Boolean(pressConfirmation);
   const pressFeedbackConfirmed = Boolean(pressConfirmation);
+  const useTouchProgress = pressPointerType === "touch";
+  const pressProgress = Math.min(displayedPressDuration / (VERY_LONG_PRESS_MS / 1000), 1);
 
   return (
     <div className="App" style={{ '--press-color': PRESS_COLOR }}>
@@ -786,6 +792,16 @@ function App() {
             aria-live="polite"
             aria-atomic="true"
           >
+            {showPressFeedback && useTouchProgress && (
+              <span className="touch-press-progress" aria-hidden="true">
+                <span
+                  key={pressConfirmation?.id ?? 'active-touch-progress'}
+                  className={`touch-press-progress-track${pressFeedbackConfirmed ? ' press-progress-confirmed' : ''}`}
+                >
+                  <span className="touch-press-progress-fill" style={{ transform: `scaleX(${pressProgress})` }} />
+                </span>
+              </span>
+            )}
             {showPressFeedback && (
               <span
                 key={pressConfirmation?.id ?? 'active-press'}
@@ -821,7 +837,7 @@ function App() {
                   fill="none"
                 />
                 {/* Overlay the progress bar when pressed */}
-                {showPressFeedback && (
+                {showPressFeedback && !useTouchProgress && (
                   <circle
                     key={pressConfirmation?.id ?? 'active-progress'}
                     className={pressFeedbackConfirmed ? 'press-progress-confirmed' : ''}
@@ -831,7 +847,7 @@ function App() {
                     fill="none"
                     strokeLinecap="round"
                     strokeDasharray={2 * Math.PI * 24}
-                    strokeDashoffset={2 * Math.PI * 24 * (1 - Math.min(displayedPressDuration / (VERY_LONG_PRESS_MS / 1000), 1))}
+                    strokeDashoffset={2 * Math.PI * 24 * (1 - pressProgress)}
                     style={{ transition: 'stroke-dashoffset 0.02s linear, stroke 0.1s', color: PRESS_COLOR }}
                   />
                 )}

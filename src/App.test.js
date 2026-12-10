@@ -18,13 +18,14 @@ describe("OpenValve button press timing", () => {
   const actionLevels = () => [...container.querySelectorAll('.state-action-dot')].map(marker => marker.querySelectorAll('polygon[opacity="1"]').length);
   const feedbackOpacities = () => [...feedback().querySelectorAll('.press-marker polygon')].map(polygon => Number(polygon.getAttribute('opacity')));
 
-  const dispatchPointer = (type) => {
+  const dispatchPointer = (type, pointerType = "mouse", id = pointerId) => {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "pointerId", { value: pointerId });
+    Object.defineProperty(event, "pointerId", { value: id });
+    Object.defineProperty(event, "pointerType", { value: pointerType });
     act(() => button().dispatchEvent(event));
   };
 
-  const pointerDown = () => dispatchPointer("pointerdown");
+  const pointerDown = (pointerType) => dispatchPointer("pointerdown", pointerType);
   const pointerUp = () => dispatchPointer("pointerup");
   const pointerCancel = () => dispatchPointer("pointercancel");
   const advance = (milliseconds) => act(() => jest.advanceTimersByTime(milliseconds));
@@ -131,6 +132,66 @@ describe("OpenValve button press timing", () => {
 
     expect(stateTitle()).toBe("Select Opening Threshold");
     expect(feedback().textContent).toContain("✓ Long Press");
+  });
+
+  test("touch progress fills above the caption and retains the release confirmation", () => {
+    pointerDown("touch");
+    advance(600);
+    const fill = () => container.querySelector('.touch-press-progress-fill');
+    expect(Number(fill().style.transform.match(/scaleX\(([^)]+)\)/)[1])).toBeCloseTo(0.2);
+    expect(container.querySelector('.touch-press-progress').getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelectorAll('.button circle')).toHaveLength(1); // Static white ring only.
+    expect(feedbackLevel()).toBe(1);
+
+    pointerUp();
+    expect(stateTitle()).toBe('Display Battery Level');
+    expect(container.querySelector('.touch-press-progress-track').classList.contains('press-progress-confirmed')).toBe(true);
+    expect(fill()).not.toBeNull();
+    advance(700);
+    expect(container.querySelector('.press-type-label').classList.contains('fading')).toBe(true);
+    advance(180);
+    expect(fill()).toBeNull();
+  });
+
+  test("touch progress follows long and very long thresholds and clamps at full", () => {
+    enterBattery();
+    pointerDown('touch');
+    advance(1000);
+    expect(feedbackLevel()).toBe(2);
+    expect(container.querySelector('.touch-press-progress-fill').style.transform).toBe(`scaleX(${1 / 3})`);
+    advance(2000);
+    expect(feedbackLevel()).toBe(3);
+    expect(container.querySelector('.touch-press-progress-fill').style.transform).toBe('scaleX(1)');
+    advance(2000);
+    expect(stateTitle()).toBe('Off');
+    expect(container.querySelector('.touch-press-progress-fill').style.transform).toBe('scaleX(1)');
+    pointerUp();
+    expect(container.querySelector('.touch-press-progress-fill')).not.toBeNull();
+  });
+
+  test("feedback follows the accepted pointer on hybrid devices and cancellation clears touch progress", () => {
+    pointerDown('touch');
+    advance(300);
+    dispatchPointer('pointerdown', 'mouse', pointerId + 1);
+    expect(container.querySelector('.touch-press-progress')).not.toBeNull();
+    pointerCancel();
+    expect(container.querySelector('.touch-press-progress')).toBeNull();
+    expect(stateTitle()).toBe('Sleep');
+
+    pointerId++;
+    pointerDown('mouse');
+    advance(300);
+    expect(container.querySelector('.touch-press-progress')).toBeNull();
+    expect(container.querySelectorAll('.button circle')).toHaveLength(2);
+    pointerUp();
+    expect(container.querySelector('.button .press-progress-confirmed')).not.toBeNull();
+
+    pointerId++;
+    pointerDown('touch'); // Replaces mouse confirmation without waiting for its fade.
+    advance(300);
+    expect(container.querySelector('.touch-press-progress')).not.toBeNull();
+    expect(container.querySelectorAll('.button circle')).toHaveLength(1);
+    pointerUp();
   });
 
   test("a continuous hold from battery reaches very long press after the long transition", () => {
