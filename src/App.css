@@ -77,6 +77,7 @@
   overflow: visible;
   user-select: none;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .button.pressed {
