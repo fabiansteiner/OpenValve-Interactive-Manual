@@ -355,6 +355,54 @@ describe("OpenValve button press timing", () => {
     expect(container.querySelector('#soilMoistureSlider')).not.toBeNull();
   });
 
+  test('moisture changes preserve the battery animation timing and settled reading', () => {
+    openMoistureSlider();
+    enterBattery();
+    const rgb = () => container.querySelector('.rgb-led').style.backgroundColor;
+    const blue = () => container.querySelector('.blue-led').style.backgroundColor;
+    expect(rgb()).toBe('red');
+
+    advance(500);
+    setMoisture(1);
+    expect(blue()).toBe('rgb(0, 159, 255)'); // Automatic watering still responds to the sensor.
+    advance(265);
+    expect(rgb()).toBe('orange'); // Original schedule, not 765ms after the slider change.
+    advance(765);
+    expect(rgb()).toBe('green');
+    setMoisture(9);
+    expect(rgb()).toBe('green');
+    expect(blue()).toBe('transparent');
+    advance(765);
+    expect(rgb()).toBe('orange'); // The initial battery is moderate.
+
+    for (const value of [3, 4, 1, 9]) {
+      setMoisture(value);
+      expect(stateTitle()).toBe('Display Battery Level');
+      expect(rgb()).toBe('orange');
+      advance(3000);
+      expect(rgb()).toBe('orange');
+    }
+
+    shortPress();
+    expect(stateTitle()).toBe('Display Current Soil Moisture');
+    shortPress();
+    expect(stateTitle()).toBe('Display Battery Level');
+    expect(rgb()).toBe('red'); // Returning to the battery display starts a fresh sequence.
+    advance(2295);
+    expect(rgb()).toBe('orange');
+  });
+
+  test('leaving battery display cancels its pending LED animation', () => {
+    enterBattery();
+    advance(500);
+    shortPress();
+    expect(stateTitle()).toBe('Display Current Soil Moisture');
+    advance(240);
+    expect(container.querySelector('.rgb-led').style.backgroundColor).toBe('green');
+    advance(240);
+    expect(container.querySelector('.rgb-led').style.backgroundColor).toBe('transparent');
+  });
+
   test('threshold marker follows device edits and automatic watering uses the new value', () => {
     openMoistureSlider();
     setMoisture(4);
@@ -400,7 +448,7 @@ describe("OpenValve button press timing", () => {
     shortPress();
     pointerDown(); advance(1100); pointerUp(); advance(700); pointerId++;
     expect(stateTitle()).toBe('Change Additional Time:1');
-    const expectedColor = moisture <= 3 ? 'blue' : 'transparent';
+    const expectedColor = moisture <= 3 ? 'rgb(0, 159, 255)' : 'transparent';
     for (const value of [2, 3, 4, 5, 1]) {
       shortPress();
       expect(stateTitle()).toBe(`Change Additional Time:${value}`);

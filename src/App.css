@@ -131,7 +131,7 @@ body, html {
 }
 
 .blue-led {
-  background-color: blue;
+  background-color: #009fff;
   position: relative;
   left: 0px;
   top: 12px;

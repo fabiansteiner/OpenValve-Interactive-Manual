@@ -206,7 +206,7 @@ function App() {
   const blueLedColor = blueLedBlink || (
     valveState === "OPEN" &&
     ![STATES.OFF, STATES.SLEEP, STATES.TRANSITION, STATES.ERRORSTATE].includes(state)
-  ) ? "blue" : "transparent";
+  ) ? "#009fff" : "transparent";
 
   // Track language for dropdown (default: browser or en)
   const [lang, setLang] = React.useState((window.location.search.match(/lang=([a-z]{2})/)?.[1] || (navigator.language || "en").slice(0,2).toLowerCase()));
@@ -215,7 +215,37 @@ function App() {
   const possibleActions = langModule.possibleActions;
   const uiText = langModule.uiText;
 
+  // Battery feedback depends on entering this display and the battery itself,
+  // independently of changes to the simulated soil sensor or irrigation settings.
   useEffect(() => {
+    if (state !== STATES.BATTERY) return undefined;
+    const timers = [];
+    setRgbLedBlink(false);
+    setRgbLedColor("red");
+    timers.push(setTimeout(() => {
+      setRgbLedColor("orange");
+      timers.push(setTimeout(() => {
+        setRgbLedColor("green");
+        if (batteryLevel === "moderate") {
+          timers.push(setTimeout(() => {
+            setRgbLedColor("orange");
+          }, 765));
+        } else if (batteryLevel === "empty") {
+          timers.push(setTimeout(() => {
+            setRgbLedColor("orange");
+            timers.push(setTimeout(() => {
+              setRgbLedColor("red");
+            }, 765));
+          }, 765));
+        }
+        // A full battery stays green.
+      }, 765));
+    }, 765));
+    return () => timers.forEach(clearTimeout);
+  }, [state, batteryLevel]);
+
+  useEffect(() => {
+    if (state === STATES.BATTERY) return undefined;
     let timers = [];
     let blinkCount = 0;
     let blinkOn = false;
@@ -228,31 +258,6 @@ function App() {
     } else if (state === STATES.OFF) {
       setRgbLedBlink(false);
       setRgbLedColor("transparent");
-    } else if (state === STATES.BATTERY) {
-      setRgbLedBlink(false); // No blink in battery state
-      setRgbLedColor("red");
-      // Animation: red -> orange -> green
-      timers.push(setTimeout(() => {
-        setRgbLedColor("orange");
-        // After orange, go to green
-        timers.push(setTimeout(() => {
-          setRgbLedColor("green");
-          // After green, adjust based on batteryLevel
-          if (batteryLevel === "moderate") {
-            timers.push(setTimeout(() => {
-              setRgbLedColor("orange");
-            }, 765));
-          } else if (batteryLevel === "empty") {
-            timers.push(setTimeout(() => {
-              setRgbLedColor("orange");
-              timers.push(setTimeout(() => {
-                setRgbLedColor("red");
-              }, 765));
-            }, 765));
-          }
-          // If full, stay green
-        }, 765));
-      }, 765));
     } else if (state === STATES.SELECTTHRESHOLD) {
       setRgbLedBlink(false);
       // Blink green LED with 200ms pauses, continuously
@@ -348,7 +353,7 @@ function App() {
     return () => {
       timers.forEach(clearTimeout);
     };
-  }, [state, batteryLevel, soilMoisture, soilLevel, multiplicator, sleepByTimeout]);
+  }, [state, soilMoisture, soilLevel, multiplicator, sleepByTimeout]);
 
   // Reset timeout on any button press
   const resetTimeout = () => {
