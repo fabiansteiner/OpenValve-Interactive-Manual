@@ -4,6 +4,7 @@ import "./FloatingMoisture.css";
 
 const DESKTOP_QUERY = "(min-width: 1100px) and (min-height: 650px)";
 const isWideDesktop = () => typeof window.matchMedia === "function" && window.matchMedia(DESKTOP_QUERY).matches;
+const THUMB_GRAB_RADIUS = 24;
 
 function SensorIcon() {
   return (
@@ -23,8 +24,80 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
   const [deviceCutout, setDeviceCutout] = React.useState(null);
   const launcherRef = React.useRef(null);
   const panelRef = React.useRef(null);
+  const trackRef = React.useRef(null);
   const sliderRef = React.useRef(null);
   const infoRef = React.useRef(null);
+  const dragRef = React.useRef(null);
+
+  const stopDrag = React.useCallback(() => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (drag?.target.hasPointerCapture?.(drag.pointerId)) {
+      drag.target.releasePointerCapture(drag.pointerId);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    window.addEventListener("resize", stopDrag);
+    return () => {
+      window.removeEventListener("resize", stopDrag);
+      stopDrag();
+    };
+  }, [view, desktop, stopDrag]);
+
+  React.useEffect(() => {
+    if (view === "button") return undefined;
+    const panel = panelRef.current;
+    const preventScroll = (event) => {
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
+    };
+    // Keep Safari's scrolling fallback local; the information dialog is a sibling.
+    panel.addEventListener("touchmove", preventScroll, { passive: false });
+    panel.addEventListener("wheel", preventScroll, { passive: false });
+    return () => {
+      panel.removeEventListener("touchmove", preventScroll);
+      panel.removeEventListener("wheel", preventScroll);
+    };
+  }, [view]);
+
+  const moveDrag = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const track = trackRef.current.getBoundingClientRect();
+    if (track.height <= 0) return;
+    const value = Math.max(1, Math.min(9,
+      Math.round(9 - ((event.clientY - drag.offsetY - track.top) / track.height) * 8)));
+    if (value !== drag.value) {
+      drag.value = value;
+      onChange(value);
+    }
+  };
+
+  const startDrag = (event) => {
+    if (dragRef.current || event.isPrimary === false || event.button !== 0) return;
+    const track = trackRef.current.getBoundingClientRect();
+    if (track.height <= 0) return;
+    event.preventDefault();
+    sliderRef.current.focus({ preventScroll: true });
+    const thumbY = track.top + ((9 - moisture) / 8) * track.height;
+    const nearThumb = Math.abs(event.clientX - (track.left + track.width / 2)) <= THUMB_GRAB_RADIUS &&
+      Math.abs(event.clientY - thumbY) <= THUMB_GRAB_RADIUS;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      target: event.currentTarget,
+      offsetY: nearThumb ? event.clientY - thumbY : 0,
+      value: moisture,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    moveDrag(event);
+  };
+
+  const endDrag = (event) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    if (event.type === "pointerup") moveDrag(event);
+    stopDrag();
+  };
 
   React.useEffect(() => {
     if (typeof window.matchMedia !== "function") return undefined;
@@ -170,7 +243,7 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
           <div className="floating-moisture-scale">
             <span className="floating-moisture-wet">{uiText.moistureWet}</span>
             <span className="floating-moisture-dry">{uiText.moistureDry}</span>
-            <div className="floating-moisture-track" aria-hidden="true" />
+            <div ref={trackRef} className="floating-moisture-track" aria-hidden="true" />
             <div id="floating-moisture-threshold" className="floating-moisture-threshold-mark floating-moisture-threshold-label" aria-hidden="true">
               <span className="floating-moisture-opening-label">{uiText.moistureOpensAt}</span>
               <i /><span className="floating-moisture-threshold-value">{threshold}</span>
@@ -187,6 +260,16 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
               aria-label={uiText.moistureTitle}
               aria-describedby="floating-moisture-description"
               className="floating-moisture-range"
+            />
+            <div
+              className="floating-moisture-interaction"
+              aria-hidden="true"
+              onPointerDown={startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onLostPointerCapture={endDrag}
+              onContextMenu={event => event.preventDefault()}
             />
           </div>
           <span id="floating-moisture-description" className="moisture-sr-only">{uiText.moistureThresholdDescription(threshold)}</span>

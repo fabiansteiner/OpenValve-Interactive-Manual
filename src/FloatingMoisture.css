@@ -19,6 +19,7 @@
 .floating-moisture-mini-track { position: relative; height: 35px; width: 5px; border-radius: 5px; margin-left: 2px; background: linear-gradient(#55b3d6,#dcba8c); }
 .floating-moisture-mini-track i { position: absolute; left: 50%; display: block; width: 10px; height: 10px; border: 2px solid white; border-radius: 50%; background: #176b8a; box-shadow: 0 0 0 1px #176b8a; transform: translate(-50%,-50%); }
 .floating-moisture-panel { position: fixed; z-index: 2; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: 144px; height: 436px; max-height: calc(100dvh - 32px); padding: 12px 10px 10px; border: 1px solid #d4e1e3; border-radius: 16px; background: #f8fbfb; color: #23424c; box-shadow: 0 5px 20px #12354418, 0 1px 3px #1235440d; pointer-events: auto; display: flex; flex-direction: column; align-items: center; }
+.floating-moisture-panel { touch-action: none; overscroll-behavior: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .floating-moisture-panel-header { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; width: calc(100% + 8px); height: 74px; flex: none; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; }
 .floating-moisture-header-main { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 58px; flex: none; }
 .floating-moisture-panel-header .floating-moisture-sensor { width: 26px; height: 58px; }
@@ -37,6 +38,9 @@
 .floating-moisture-threshold-mark i { position: absolute; top: -5px; left: -4px; width: 9px; height: 9px; background: #59813b; border: 1px solid white; transform: rotate(45deg); }
 .floating-moisture-threshold-value { position: absolute; right: calc(100% + 8px); top: -10px; font-size: 13px; font-weight: 600; line-height: 18px; color: #385926; }
 .floating-moisture-range { position: absolute; inset: 0; margin: 0; width: 50px; height: 100%; writing-mode: vertical-lr; direction: rtl; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; z-index: 3; }
+.floating-moisture-range { pointer-events: none; }
+/* Extend beyond the track so the 48px thumb target also fits at both endpoints. */
+.floating-moisture-interaction { position: absolute; z-index: 4; left: 50%; top: -12px; bottom: -12px; width: 64px; transform: translateX(-50%); touch-action: none; cursor: pointer; }
 .floating-moisture-range::-webkit-slider-runnable-track { width: 12px; background: transparent; }
 .floating-moisture-range::-moz-range-track { width: 12px; background: transparent; }
 .floating-moisture-range::-webkit-slider-thumb { margin-left: -5.5px; appearance: none; -webkit-appearance: none; width: 23px; height: 23px; border: 2px solid white; border-radius: 50%; background: #17799b; box-shadow: 0 1px 4px #12354455; }
@@ -70,5 +74,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .floating-moisture-launcher { transition: none; } }
 @media (max-height: 400px) {
-  .floating-moisture-panel { overflow-y: auto; }
+  .floating-moisture-scale { min-height: 0; }
 }
