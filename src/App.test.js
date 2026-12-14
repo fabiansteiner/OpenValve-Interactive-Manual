@@ -14,9 +14,9 @@ describe("OpenValve button press timing", () => {
   const button = () => container.querySelector("button.button");
   const stateTitle = () => container.querySelector(".state-info-title")?.textContent.trim() ?? "";
   const feedback = () => container.querySelector(".press-type-feedback");
-  const feedbackLevel = () => feedback()?.querySelectorAll('.press-marker polygon[opacity="1"]').length;
-  const actionLevels = () => [...container.querySelectorAll('.state-action-dot')].map(marker => marker.querySelectorAll('polygon[opacity="1"]').length);
-  const feedbackOpacities = () => [...feedback().querySelectorAll('.press-marker polygon')].map(polygon => Number(polygon.getAttribute('opacity')));
+  const feedbackLevel = () => feedback()?.querySelectorAll('.press-marker circle[opacity="1"]').length;
+  const actionLevels = () => [...container.querySelectorAll('.state-action-dot')].map(marker => marker.querySelectorAll('circle[opacity="1"]').length);
+  const feedbackOpacities = () => [...feedback().querySelectorAll('.press-marker circle')].map(circle => Number(circle.getAttribute('opacity')));
 
   const dispatchPointer = (type, pointerType = "mouse", id = pointerId) => {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true });
@@ -215,7 +215,7 @@ describe("OpenValve button press timing", () => {
     pointerUp();
   });
 
-  test.each(['en', 'de', 'ro'])('%s uses matching nested octagon markers for active feedback and nonconsecutive action rows', (language) => {
+  test.each(['en', 'de', 'ro'])('%s uses matching circular markers for active feedback and nonconsecutive action rows', (language) => {
     act(() => container.querySelector('.lang-dropdown-toggle').click());
     const option = [...container.querySelectorAll('.lang-dropdown-item')].find(item => item.textContent === language.toUpperCase());
     act(() => option.click());
@@ -223,10 +223,12 @@ describe("OpenValve button press timing", () => {
     expect(actionLevels()).toEqual([1, 2, 3]);
     expect(feedbackLevel()).toBe(1);
     expect([...container.querySelectorAll('.state-action-dot')].map(marker =>
-      [...marker.querySelectorAll('polygon')].map(polygon => Number(polygon.getAttribute('opacity')))
+      [...marker.querySelectorAll('circle')].map(circle => Number(circle.getAttribute('opacity')))
     )).toEqual([[1, 0.3, 0.3], [1, 1, 0.3], [1, 1, 1]]);
     const marker = feedback().querySelector('.press-marker');
     expect(marker.getAttribute('aria-hidden')).toBe('true');
+    expect([...marker.querySelectorAll('circle')].map(circle => circle.getAttribute('fill')))
+      .toEqual(['currentColor', 'none', 'none']);
     shortPress();
     pointerDown(); advance(1000);
     expect(feedbackLevel()).toBe(2);

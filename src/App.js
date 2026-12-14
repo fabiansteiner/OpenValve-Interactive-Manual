@@ -61,11 +61,14 @@ function PressMarker({ type, className = "" }) {
   return (
     <span className={`press-marker ${className}`} data-press-type={type} aria-hidden="true">
       <svg viewBox="0 0 32 32" focusable="false" aria-hidden="true">
-        {[0.5, 0.75, 1].map((scale, index) => (
-          <polygon
-            key={scale}
-            points="10 2 22 2 30 10 30 22 22 30 10 30 2 22 2 10"
-            transform={`translate(16 16) scale(${scale}) translate(-16 -16)`}
+        {[4, 9.25, 14.5].map((radius, index) => (
+          <circle
+            key={radius}
+            cx="16"
+            cy="16"
+            r={radius}
+            fill={index === 0 ? "currentColor" : "none"}
+            stroke={index === 0 ? "none" : "currentColor"}
             vectorEffect="non-scaling-stroke"
             opacity={index < PRESS_LEVELS[type] ? 1 : 0.3}
           />
