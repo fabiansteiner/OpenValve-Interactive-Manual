@@ -91,6 +91,7 @@ describe("OpenValve button press timing", () => {
     expect(feedbackLevel()).toBe(1);
     expect(feedbackOpacities()).toEqual([1, 0.3, 0.3]);
     expect(feedback().classList.contains("confirmed")).toBe(false);
+    expect(container.querySelector('.valve-button-indicator').classList.contains('pressed')).toBe(true);
     expect(feedback().firstElementChild.className).toBe('press-type-check');
     expect(feedback().querySelector('.press-type-check').getAttribute('aria-hidden')).toBe('true');
     expect(feedback().querySelector('.press-type-name').textContent).toBe('Short Press');
@@ -102,6 +103,7 @@ describe("OpenValve button press timing", () => {
     expect(actionLevels()).toEqual([1, 2, 3]);
     expect(feedback().textContent).toContain("✓ Short Press");
     expect(feedback().classList.contains("confirmed")).toBe(true);
+    expect(container.querySelector('.valve-button-indicator').classList.contains('pressed')).toBe(false);
     expect([...feedback().children].map(element => element.className)).toEqual(feedbackColumns);
     expect(feedback().querySelector('.press-type-name').textContent).toBe('Short Press');
 
@@ -134,13 +136,39 @@ describe("OpenValve button press timing", () => {
     expect(feedback().textContent).toContain("✓ Long Press");
   });
 
+  test("mouse ring fills over three seconds with stroke and dashes in the same coordinate system", () => {
+    pointerDown('mouse');
+    const ring = () => container.querySelector('.press-progress');
+    const fillFraction = () => 1 - Number(ring().getAttribute('stroke-dashoffset')) /
+      (2 * Math.PI * Number(ring().getAttribute('r')));
+    // Non-scaling strokes also change dash rendering, making a scaled ring finish early.
+    expect(ring().getAttribute('vector-effect')).toBeNull();
+    const outline = container.querySelector('.valve-button-focus');
+    expect(outline.getAttribute('vector-effect')).toBeNull();
+    expect(ring().getAttribute('stroke-width')).toBe(outline.getAttribute('stroke-width'));
+    expect(ring().getAttribute('r')).toBe(outline.getAttribute('r'));
+    expect(fillFraction()).toBeCloseTo(0);
+    advance(1000);
+    expect(fillFraction()).toBeCloseTo(1 / 3);
+    advance(1000);
+    expect(fillFraction()).toBeCloseTo(2 / 3);
+    advance(980);
+    expect(fillFraction()).toBeLessThan(1);
+    advance(20);
+    expect(fillFraction()).toBe(1);
+    advance(500);
+    expect(fillFraction()).toBe(1);
+    pointerUp();
+  });
+
   test("touch progress fills above the caption and retains the release confirmation", () => {
     pointerDown("touch");
     advance(600);
     const fill = () => container.querySelector('.touch-press-progress-fill');
     expect(Number(fill().style.transform.match(/scaleX\(([^)]+)\)/)[1])).toBeCloseTo(0.2);
     expect(container.querySelector('.touch-press-progress').getAttribute('aria-hidden')).toBe('true');
-    expect(container.querySelectorAll('.button circle')).toHaveLength(1); // Static white ring only.
+    expect(container.querySelectorAll('.press-progress')).toHaveLength(0); // Touch feedback stays above the device.
+    expect(container.querySelector('.valve-button-indicator').classList.contains('touch-input')).toBe(true);
     expect(feedbackLevel()).toBe(1);
 
     pointerUp();
@@ -151,6 +179,7 @@ describe("OpenValve button press timing", () => {
     expect(container.querySelector('.press-type-label').classList.contains('fading')).toBe(true);
     advance(180);
     expect(fill()).toBeNull();
+    expect(container.querySelector('.valve-button-indicator').classList.contains('touch-input')).toBe(true);
   });
 
   test("touch progress follows long and very long thresholds and clamps at full", () => {
@@ -182,15 +211,16 @@ describe("OpenValve button press timing", () => {
     pointerDown('mouse');
     advance(300);
     expect(container.querySelector('.touch-press-progress')).toBeNull();
-    expect(container.querySelectorAll('.button circle')).toHaveLength(2);
+    expect(container.querySelectorAll('.press-progress')).toHaveLength(1);
+    expect(container.querySelector('.valve-button-indicator').classList.contains('touch-input')).toBe(false);
     pointerUp();
-    expect(container.querySelector('.button .press-progress-confirmed')).not.toBeNull();
+    expect(container.querySelector('.valve-button-indicator .press-progress-confirmed')).not.toBeNull();
 
     pointerId++;
     pointerDown('touch'); // Replaces mouse confirmation without waiting for its fade.
     advance(300);
     expect(container.querySelector('.touch-press-progress')).not.toBeNull();
-    expect(container.querySelectorAll('.button circle')).toHaveLength(1);
+    expect(container.querySelectorAll('.press-progress')).toHaveLength(0);
     pointerUp();
   });
 
@@ -336,6 +366,7 @@ describe("OpenValve button press timing", () => {
 
     expect(stateTitle()).toBe("Sleep");
     expect(feedback()).toBeNull();
+    expect(container.querySelector('.valve-button-indicator').classList.contains('pressed')).toBe(false);
   });
 
   test('moisture slider works in sleep, at threshold, and above threshold', () => {

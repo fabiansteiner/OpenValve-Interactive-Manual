@@ -61,20 +61,14 @@
   width: 100px;
   height: 100px;
   font-size: 16px;
-  background: #222;
+  background: transparent;
   color: white;
   border: none;
   position: relative;
-  clip-path: polygon(
-    30% 3%, 70% 3%,
-    97% 30%, 97% 70%,
-    70% 97%, 30% 97%,
-    3% 70%, 3% 30%
-  ); /* Oktagon shape */
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0px 4px 6px rgba(0,0,0,0.2);
   cursor: pointer;
   margin: 20px auto;
   overflow: visible;
@@ -83,24 +77,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.button.pressed {
-  box-shadow: 0px 2px 3px rgba(0,0,0,0.3);
-  transform: scale(0.96);
-  transition: box-shadow 0.1s, transform 0.1s;
-}
-
-.button-center-circle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 48px;
-  height: 48px;
-  background: #222;
-  border: 4px solid white;
-  border-radius: 50%;
-  z-index: 1;
-  pointer-events: none;
+.button:focus-visible {
+  outline: none;
 }
 
 .led-container {
@@ -395,10 +373,80 @@ body, html {
   width: 300px;
   max-width: 100%;
   height: 400px;
-  opacity: 0.6;
+  opacity: 0.8;
   z-index: 0;
   pointer-events: none;
   user-select: none;
+}
+
+.valve-button-detail {
+  opacity: 1;
+  /* Follow the original button and light bezel, excluding the surrounding shell. */
+  clip-path: polygon(
+    41.6% 51.8%, 56.1333% 51.8%,
+    66.4% 59.5%, 66.4% 69.9%,
+    56.1333% 77.6%, 41.2% 77.6%,
+    31.0667% 70%, 31.0667% 59.5%
+  );
+}
+
+.valve-button-indicator {
+  opacity: 1;
+}
+
+.valve-button-focus {
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+.valve-button-face {
+  transition: filter 100ms ease-out;
+}
+
+.valve-button-indicator.touch-input .valve-button-focus,
+.valve-button-indicator.feedback-visible .valve-button-focus {
+  opacity: 0.35;
+}
+
+.valve-button-indicator.touch-input .valve-button-face {
+  filter: brightness(1.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .valve-bg-container:has(.button:hover) .valve-button-face {
+    filter: brightness(1.12);
+  }
+
+  .valve-bg-container:has(.button:hover) .valve-button-focus {
+    opacity: 0.35;
+  }
+}
+
+/* Touchscreens get the desktop hover hint before their first press, at any width. */
+@media (hover: none) and (pointer: coarse) {
+  .valve-button-focus {
+    opacity: 0.35;
+  }
+
+  .valve-button-face {
+    filter: brightness(1.12);
+  }
+}
+
+.valve-button-indicator.touch-input.pressed .valve-button-focus {
+  opacity: 1;
+}
+
+.valve-bg-container:has(.button:focus-visible) .valve-button-focus {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .valve-button-face,
+  .valve-button-focus {
+    transition: none;
+  }
+
 }
 
 .valve-bg-foreground {

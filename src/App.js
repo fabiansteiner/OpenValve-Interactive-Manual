@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import deviceImage from "./images/OpenValve_scaledDown.PNG";
 import WaterBackground from "./WaterBackground";
 import FloatingMoisture from "./FloatingMoisture";
 import "./App.css";
@@ -37,6 +38,8 @@ const PRESS_TYPES = Object.freeze({
 });
 
 const PRESS_COLOR = "#8B5CF6";
+const PRESS_RING_RADIUS = 79;
+const PRESS_RING_STROKE = 5; // Artwork units: 2px at the normal 300px device width.
 const PRESS_LEVELS = Object.freeze({
   [PRESS_TYPES.SHORT]: 1,
   [PRESS_TYPES.LONG]: 2,
@@ -760,16 +763,65 @@ function App() {
       )}
       <h1 className={!buttonEverPressed ? "main-heading-large" : "main-heading-small"}>{uiText.mainHeading}</h1>
       {/* Background image behind LEDs and button */}
-      <div className="valve-bg-container">
+      <div
+        className="valve-bg-container"
+        style={{ '--press-confirmation-pulse-duration': `${CONFIRMATION_PULSE_MS}ms` }}
+      >
         <img
-          src={require('./images/OpenValve_scaledDown.PNG')}
+          src={deviceImage}
           alt="Valve background"
           className="valve-bg-img"
         />
-        <div
-          className="valve-bg-foreground"
-          style={{ '--press-confirmation-pulse-duration': `${CONFIRMATION_PULSE_MS}ms` }}
+        <img
+          src={deviceImage}
+          alt=""
+          aria-hidden="true"
+          draggable="false"
+          className="valve-bg-img valve-button-detail"
+        />
+        {/* Use the artwork's coordinates so feedback follows its exact responsive scaling. */}
+        <svg
+          className={`valve-bg-img valve-button-indicator${isPressed ? ' pressed' : ''}${useTouchProgress ? ' touch-input' : ''}${showPressFeedback ? ' feedback-visible' : ''}`}
+          viewBox="0 0 750 1000"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
         >
+          <defs>
+            <clipPath id="device-button-face-clip">
+              <circle cx="366" cy="646" r="50" />
+            </clipPath>
+          </defs>
+          {/* Highlight the original cap without moving or replacing its rendered shape. */}
+          <g className="valve-button-face">
+            <g clipPath="url(#device-button-face-clip)">
+              <image href={deviceImage} width="750" height="1000" />
+            </g>
+          </g>
+          {/* Scale strokes and dashes together; non-scaling strokes fill early after resizing. */}
+          <circle
+            className="valve-button-focus"
+            cx="366" cy="646" r={PRESS_RING_RADIUS}
+            stroke={PRESS_COLOR}
+            strokeWidth={PRESS_RING_STROKE}
+            fill="none"
+          />
+          {showPressFeedback && !useTouchProgress && (
+            <circle
+              key={pressConfirmation?.id ?? 'active-progress'}
+              className={`press-progress${pressFeedbackConfirmed ? ' press-progress-confirmed' : ''}`}
+              cx="366" cy="646" r={PRESS_RING_RADIUS}
+              stroke={PRESS_COLOR}
+              strokeWidth={PRESS_RING_STROKE}
+              fill="none"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * PRESS_RING_RADIUS}
+              strokeDashoffset={2 * Math.PI * PRESS_RING_RADIUS * (1 - pressProgress)}
+              style={{ color: PRESS_COLOR }}
+            />
+          )}
+        </svg>
+        <div className="valve-bg-foreground">
           {/* Show the message and arrow until the button is pressed at least once */}
           {!buttonEverPressed && (
             <div className="press-to-start-message">
@@ -832,36 +884,7 @@ function App() {
             onPointerCancel={handlePointerCancel}
             onContextMenu={e => e.preventDefault()} // Prevent context menu on long press
             aria-label={uiText.pressToStart}
-            style={{ position: 'relative' }}
-          >
-            {/* SVG circular progress inside the white circle */}
-            <span className="button-center-circle" style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 2, background: '#222', border: 'none', width: 56, height: 56 }}>
-              <svg width="56" height="56" viewBox="0 0 56 56" style={{ position: 'absolute', left: 0, top: 0, zIndex: 3, pointerEvents: 'none' }}>
-                {/* Always show the white circle as background */}
-                <circle
-                  cx="28" cy="28" r="24"
-                  stroke="white"
-                  strokeWidth="5"
-                  fill="none"
-                />
-                {/* Overlay the progress bar when pressed */}
-                {showPressFeedback && !useTouchProgress && (
-                  <circle
-                    key={pressConfirmation?.id ?? 'active-progress'}
-                    className={pressFeedbackConfirmed ? 'press-progress-confirmed' : ''}
-                    cx="28" cy="28" r="24"
-                    stroke={PRESS_COLOR}
-                    strokeWidth="5"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeDasharray={2 * Math.PI * 24}
-                    strokeDashoffset={2 * Math.PI * 24 * (1 - pressProgress)}
-                    style={{ transition: 'stroke-dashoffset 0.02s linear, stroke 0.1s', color: PRESS_COLOR }}
-                  />
-                )}
-              </svg>
-            </span>
-          </button>
+          />
         </div>
       </div>
       <FloatingMoisture
