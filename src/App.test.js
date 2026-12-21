@@ -52,6 +52,30 @@ describe("OpenValve button press timing", () => {
     expect(stateTitle()).toBe("Select Opening Threshold");
   };
 
+  const editThreshold = (level = 3) => {
+    enterThresholdSelection();
+    expect(container.querySelector('.led-counter')).toBeNull();
+    pointerDown();
+    advance(1100);
+    pointerUp();
+    advance(700);
+    pointerId++;
+    expect(stateTitle()).toBe(`Change Opening Threshold:${level}`);
+  };
+
+  const editAdditionalTime = (level = 1) => {
+    enterThresholdSelection();
+    shortPress();
+    expect(stateTitle()).toBe('Select Additional Time');
+    expect(container.querySelector('.led-counter')).toBeNull();
+    pointerDown();
+    advance(1100);
+    pointerUp();
+    advance(700);
+    pointerId++;
+    expect(stateTitle()).toBe(`Change Additional Time:${level}`);
+  };
+
   const openMoistureSlider = () => {
     act(() => container.querySelector('.floating-moisture-launcher').click());
     return container.querySelector('#soilMoistureSlider');
@@ -439,12 +463,191 @@ describe("OpenValve button press timing", () => {
   test('threshold marker follows device edits and automatic watering uses the new value', () => {
     openMoistureSlider();
     setMoisture(4);
-    enterThresholdSelection();
-    pointerDown(); advance(1100); pointerUp(); advance(700); pointerId++;
-    expect(stateTitle()).toBe('Change Opening Threshold:3');
+    editThreshold();
     shortPress();
     expect(container.querySelector('.floating-moisture-threshold-label').textContent).toContain('4');
     expect(container.querySelector('.valve-popup-message').textContent).toBe('Valve opened');
+  });
+
+  test('the counter follows each threshold flash, holds the result, and restarts at one', () => {
+    openMoistureSlider();
+    editThreshold();
+    const check = (count, lit, confirmed = false) => {
+      expect(container.querySelector('.led-counter')?.textContent).toBe(count);
+      expect(container.querySelector('.rgb-led').style.backgroundColor).toBe(lit ? 'green' : 'transparent');
+      expect(container.querySelector('.App').classList.contains('count-confirmed')).toBe(confirmed);
+    };
+    check(undefined, false);
+    for (const level of [3, 4, 5, 6, 7, 8, 1, 2]) {
+      for (let count = 1; count <= level; count++) {
+        advance(230);
+        check(String(count), true);
+        advance(230);
+        check(String(count), false, count === level);
+      }
+      expect(container.querySelector('.count-confirmed .state-threshold-soillevel').textContent).toBe(String(level));
+      expect(container.querySelector('.count-confirmed .floating-moisture-threshold-value').textContent).toBe(String(level));
+      advance(1843 + 229);
+      check(String(level), false, true);
+      advance(1);
+      check('1', true);
+      shortPress();
+      check(undefined, false);
+    }
+  });
+
+  test('threshold values pulse only on the first completed count after entry or an edit', () => {
+    const expectResult = (level, pulse) => {
+      expect(container.querySelector('.count-confirmed .led-counter')?.textContent).toBe(String(level));
+      expect(container.querySelector('.App').classList.contains('setting-pulse')).toBe(pulse);
+    };
+    openMoistureSlider();
+    editThreshold();
+    advance(3 * 460 - 1);
+    expect(container.querySelector('.setting-pulse')).toBeNull();
+    advance(1);
+    expectResult(3, true);
+    setMoisture(1);
+    advance(1843 + 3 * 460);
+    expectResult(3, false);
+    shortPress();
+    advance(4 * 460);
+    expectResult(4, true);
+    advance(1843 + 4 * 460);
+    expectResult(4, false);
+
+    pointerDown(); advance(1100); pointerUp(); advance(700); pointerId++;
+    expect(stateTitle()).toBe('Sleep');
+    editThreshold(4);
+    advance(4 * 460);
+    expectResult(4, true);
+  });
+
+  test('watering and touch feedback do not interrupt counting, and leaving cancels it', () => {
+    openMoistureSlider();
+    editThreshold();
+    advance(690);
+    setMoisture(1);
+    expect(container.querySelector('.blue-led').style.backgroundColor).toBe('rgb(0, 159, 255)');
+    expect(container.querySelector('.rgb-led').style.backgroundColor).toBe('green');
+    expect(container.querySelector('.led-counter').textContent).toBe('2');
+    pointerDown('touch');
+    advance(690);
+    expect(container.querySelector('.touch-press-progress')).not.toBeNull();
+    expect(container.querySelector('.count-confirmed .led-counter').textContent).toBe('3');
+    advance(310);
+    expect(container.querySelector('.led-counter')).toBeNull();
+    pointerUp();
+    advance(4000);
+    expect(stateTitle()).toBe('Sleep');
+    expect(container.querySelector('.led-counter')).toBeNull();
+  });
+
+  test('the moisture counter tracks all nine readings and only pulses the first result', () => {
+    openMoistureSlider();
+    enterBattery();
+    shortPress();
+    const pulse = () => container.querySelector('.moisture-reading-pulse');
+    const led = () => container.querySelector('.rgb-led').style.backgroundColor;
+    for (let value = 1; value <= 9; value++) {
+      setMoisture(value);
+      expect(container.querySelector('.led-counter')).toBeNull();
+      expect(pulse()).toBeNull();
+      for (let count = 1; count <= value; count++) {
+        advance(240);
+        expect(led()).toBe('green');
+        expect(container.querySelector('.led-counter').textContent).toBe(String(count));
+        expect(pulse()).toBeNull();
+        advance(240);
+        expect(led()).toBe('transparent');
+      }
+      expect(container.querySelector('.count-confirmed .led-counter').textContent).toBe(String(value));
+      expect(pulse().parentElement.classList.contains('floating-moisture-current')).toBe(true);
+      expect(pulse().textContent).toBe(String(value));
+      advance(1900 + 240);
+      expect(container.querySelector('.led-counter').textContent).toBe('1');
+      advance(value * 480 - 240);
+      expect(container.querySelector('.count-confirmed .led-counter').textContent).toBe(String(value));
+      expect(pulse()).toBeNull();
+    }
+  });
+
+  test('only the visible moisture reading pulses, without replay on expansion or collapse', () => {
+    enterBattery();
+    shortPress();
+    const closeSlider = () => act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    const target = () => container.querySelector('.moisture-reading-pulse');
+    advance(5 * 480);
+    expect(target().classList.contains('floating-moisture-number')).toBe(true);
+    expect(target().textContent).toBe('5');
+    openMoistureSlider();
+    expect(target()).toBeNull();
+    setMoisture(8);
+    advance(1200);
+    setMoisture(2);
+    advance(480);
+    closeSlider();
+    advance(480);
+    expect(target().classList.contains('floating-moisture-number')).toBe(true);
+    expect(target().textContent).toBe('2');
+    openMoistureSlider();
+    setMoisture(3);
+    advance(3 * 480);
+    expect(target().textContent).toBe('3');
+    closeSlider();
+    expect(target()).toBeNull();
+    shortPress();
+    expect(container.querySelector('.led-counter')).toBeNull();
+    shortPress();
+    advance(3 * 480);
+    expect(target().textContent).toBe('3');
+  });
+
+  test('Additional Time counts orange flashes and only pulses the first result for each level', () => {
+    editAdditionalTime();
+    const led = () => container.querySelector('.rgb-led').style.backgroundColor;
+    for (const level of [1, 2, 3, 4, 5, 1]) {
+      expect(container.querySelector('.led-counter')).toBeNull();
+      expect(led()).toBe('transparent');
+      for (let count = 1; count <= level; count++) {
+        advance(240);
+        expect(led()).toBe('orange');
+        expect(container.querySelector('.led-counter').textContent).toBe(String(count));
+        expect(container.querySelector('.count-confirmed')).toBeNull();
+        advance(240);
+        expect(led()).toBe('transparent');
+        expect(container.querySelector('.led-counter').textContent).toBe(String(count));
+        expect(container.querySelector('.App').classList.contains('setting-pulse')).toBe(count === level);
+      }
+      expect(container.querySelector('.count-confirmed .state-multiplicator-value').textContent).toBe(String(level));
+      advance(1900 + 239);
+      expect(container.querySelector('.count-confirmed .led-counter').textContent).toBe(String(level));
+      advance(1);
+      expect(led()).toBe('orange');
+      expect(container.querySelector('.led-counter').textContent).toBe('1');
+      advance(level * 480 - 240);
+      expect(container.querySelector('.count-confirmed .led-counter').textContent).toBe(String(level));
+      expect(container.querySelector('.setting-pulse')).toBeNull();
+      shortPress();
+    }
+  });
+
+  test('Additional Time keeps counting through watering and pulses again on re-entry', () => {
+    openMoistureSlider();
+    editAdditionalTime();
+    shortPress();
+    advance(720);
+    setMoisture(1);
+    expect(container.querySelector('.led-counter').textContent).toBe('2');
+    expect(container.querySelector('.blue-led').style.backgroundColor).toBe('rgb(0, 159, 255)');
+    advance(240);
+    expect(container.querySelector('.setting-pulse .led-counter').textContent).toBe('2');
+    pointerDown('touch'); advance(1100); pointerUp(); advance(700); pointerId++;
+    expect(stateTitle()).toBe('Sleep');
+    expect(container.querySelector('.led-counter')).toBeNull();
+    editAdditionalTime(2);
+    advance(960);
+    expect(container.querySelector('.setting-pulse .led-counter').textContent).toBe('2');
   });
 
   test('OFF keeps the valve closed and the slider remains adjustable', () => {
@@ -477,10 +680,7 @@ describe("OpenValve button press timing", () => {
   test.each([1, 9])('editing Additional Time preserves the valve indicator at moisture %i', (moisture) => {
     openMoistureSlider();
     setMoisture(moisture);
-    enterThresholdSelection();
-    shortPress();
-    pointerDown(); advance(1100); pointerUp(); advance(700); pointerId++;
-    expect(stateTitle()).toBe('Change Additional Time:1');
+    editAdditionalTime();
     const expectedColor = moisture <= 3 ? 'rgb(0, 159, 255)' : 'transparent';
     for (const value of [2, 3, 4, 5, 1]) {
       shortPress();

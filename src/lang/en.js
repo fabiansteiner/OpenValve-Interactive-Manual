@@ -39,7 +39,15 @@ export const stateDescriptions = {
   },
   SHOWSOILMOISTURE: {
     uiLabel: "Display Current Soil Moisture",
-    desc: 'The Current Soil Moisture is indicated by the number of green LED blinks on the upper LED, ranging from 1 (extremely dry) to 9 (saturated). The valve will open whenever the current soil moisture is less than or equal to the set "Opening Threshold".'
+    desc: (sensorButton) => (
+      <>
+        Count the green flashes of the upper LED to read the current soil moisture. The scale ranges from 1 (very dry) to 9 (saturated).
+        <br /><br />
+        Try changing the moisture using the{" "}
+        <span className="sensor-hint-phrase">{sensorButton} slider and watch how OpenValve responds.</span>
+      </>
+    ),
+    detailed: 'The valve will open whenever the current soil moisture is less than or equal to the set "Opening Threshold".'
   },
   ERRORSTATE: {
     uiLabel: "Error State",

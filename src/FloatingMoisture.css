@@ -2,7 +2,12 @@
 .floating-moisture * { box-sizing: border-box; }
 .floating-moisture button { cursor: pointer; }
 .floating-moisture button:focus-visible { outline: 3px solid #146f98; outline-offset: 3px; }
-.floating-moisture-backdrop { position: fixed; z-index: 1; pointer-events: auto; }
+.floating-moisture-backdrop { position: fixed; z-index: 1100; pointer-events: auto; }
+.floating-moisture {
+  --sensor-glow: 0 0 0 3px hsl(var(--threshold-hue) 65% 42% / 85%),
+                 0 0 21px 5px hsl(var(--threshold-hue) 68% 48% / 42%),
+                 0 3px 14px #193d5020;
+}
 .floating-moisture-backdrop.covers-slider { z-index: 3; background: #102c3840; }
 .floating-moisture-launcher { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 3px; width: 60px; height: 64px; padding: 6px; border: 1px solid #afd5df; border-radius: 17px; background: #f7fdffed; box-shadow: 0 3px 14px #193d5040; color: #176b8a; pointer-events: auto; transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease; }
 .floating-moisture-launcher:hover { transform: translateY(-2px); box-shadow: 0 6px 18px #193d5055; }
@@ -34,9 +39,9 @@
 .floating-moisture-dry { bottom: 3px; }
 .floating-moisture-scale { position: relative; flex: 1; width: 50px; min-height: 184px; margin: 0 auto 8px; }
 .floating-moisture-track { position: absolute; top: 12px; bottom: 12px; left: 50%; width: 12px; border-radius: 9px; background: linear-gradient(#44aace, #b6d7d8 50%, #dfc493); transform: translateX(-50%); box-shadow: inset 0 0 0 1px #26759344; }
-.floating-moisture-threshold-mark { position: absolute; top: var(--threshold-position); left: 0; width: 40px; border-top: 2px dashed #59813b; z-index: 2; pointer-events: none; }
-.floating-moisture-threshold-mark i { position: absolute; top: -5px; left: -4px; width: 9px; height: 9px; background: #59813b; border: 1px solid white; transform: rotate(45deg); }
-.floating-moisture-threshold-value { position: absolute; right: calc(100% + 8px); top: -10px; font-size: 13px; font-weight: 600; line-height: 18px; color: #385926; }
+.floating-moisture-threshold-mark { position: absolute; top: var(--threshold-position); left: 0; width: 40px; color: hsl(var(--threshold-hue) 88% 20%); border-top: 2px dashed currentColor; z-index: 2; pointer-events: none; }
+.floating-moisture-threshold-mark i { position: absolute; top: -5px; left: -4px; width: 9px; height: 9px; background: currentColor; border: 1px solid white; transform: rotate(45deg); }
+.floating-moisture-threshold-value { position: absolute; right: calc(100% + 8px); top: -10px; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--threshold-ink); }
 .floating-moisture-range { position: absolute; inset: 0; margin: 0; width: 50px; height: 100%; writing-mode: vertical-lr; direction: rtl; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; z-index: 3; }
 .floating-moisture-range { pointer-events: none; }
 /* Extend beyond the track so the 48px thumb target also fits at both endpoints. */
@@ -50,7 +55,10 @@
 .floating-moisture-range:focus-visible::-moz-range-thumb { outline: 2px solid #146f98; outline-offset: 3px; }
 .floating-moisture-current { transform: translateY(3px); font-size: 40px; font-weight: 700; color: #176b8a; line-height: 42px; margin: 0; flex: none; font-variant-numeric: tabular-nums; }
 .floating-moisture-current small { line-height: 1; font-size: 19px; font-weight: 400; margin-left: 2px; color: #607980; }
-.floating-moisture-opening-label { position: absolute; left: -38px; top: -26px; width: 60px; font-size: 9px; font-weight: 400; line-height: 12px; letter-spacing: .01em; white-space: nowrap; text-align: center; color: #63775c; }
+.floating-moisture-current > span { display: inline-block; --confirmation-scale: 1.16; }
+.App[data-state="SHOWSOILMOISTURE"] .floating-moisture-current,
+.App[data-state="SHOWSOILMOISTURE"] .floating-moisture-number { color: var(--threshold-ink); }
+.floating-moisture-opening-label { position: absolute; left: -38px; top: -26px; width: 60px; font-size: 9px; font-weight: 400; line-height: 12px; letter-spacing: .01em; white-space: nowrap; text-align: center; color: hsl(var(--threshold-hue) 28% 32%); }
 .moisture-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .floating-moisture-info { position: fixed; z-index: 4; left: 50%; top: 50%; width: min(480px, calc(100vw - 32px)); max-height: min(80dvh, 540px); overflow: auto; transform: translate(-50%,-50%); padding: 22px; border-radius: 18px; background: #fff; color: #233940; box-shadow: 0 20px 60px #1235446b; pointer-events: auto; }
 .floating-moisture-info-header { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; }

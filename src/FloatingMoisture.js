@@ -18,7 +18,7 @@ function SensorIcon() {
   );
 }
 
-export default function FloatingMoisture({ moisture, threshold, onChange, uiText, deviceButtonRef }) {
+export default function FloatingMoisture({ moisture, threshold, onChange, uiText, deviceButtonRef, highlightRef, pulseReading = false }) {
   const [desktop, setDesktop] = React.useState(isWideDesktop);
   const [view, setView] = React.useState(() => isWideDesktop() ? "slider" : "button");
   const [deviceCutout, setDeviceCutout] = React.useState(null);
@@ -28,6 +28,27 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
   const sliderRef = React.useRef(null);
   const infoRef = React.useRef(null);
   const dragRef = React.useRef(null);
+  const [pulseTarget, setPulseTarget] = React.useState(null);
+  const previousPulse = React.useRef(false);
+  const highlightAnimation = React.useRef(null);
+
+  React.useImperativeHandle(highlightRef, () => () => {
+    const target = panelRef.current || launcherRef.current;
+    highlightAnimation.current?.cancel();
+    const glow = { boxShadow: "var(--sensor-glow)" };
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    highlightAnimation.current = target.animate(
+      reducedMotion ? [glow, glow] : [{ ...glow, offset: 0.15 }, { ...glow, offset: 0.4 }],
+      { duration: 1500, easing: "ease-in-out" }
+    );
+  }, []);
+
+  // Only animate the reading visible when the last flash ends. Switching
+  // between the panel and launcher during the pause must not replay it.
+  React.useLayoutEffect(() => {
+    setPulseTarget(pulseReading && !previousPulse.current ? view : null);
+    previousPulse.current = pulseReading;
+  }, [pulseReading, view]);
 
   const stopDrag = React.useCallback(() => {
     const drag = dragRef.current;
@@ -192,12 +213,14 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
     { top: deviceCutout.bottom, left: 0, right: 0, bottom: 0 },
   ] : [{ inset: 0 }];
 
-  return (
-    <div className="floating-moisture">
+  // Keep the outside-tap layer below the inline hint but above the rest of the card.
+  const sliderBackdrop = view === "slider" && !desktop && mobileBackdropParts.map((style, index) =>
+    <div key={index} className="floating-moisture-backdrop" style={style} onPointerDown={close} aria-hidden="true" />);
+
+  const sensor = (
+    <div className="floating-moisture" id="floating-moisture">
       {view === "info" &&
         <div className="floating-moisture-backdrop covers-slider" style={{ inset: 0 }} onPointerDown={close} aria-hidden="true" />}
-      {view === "slider" && !desktop && mobileBackdropParts.map((style, index) =>
-        <div key={index} className="floating-moisture-backdrop" style={style} onPointerDown={close} aria-hidden="true" />)}
       <button
         ref={launcherRef}
         type="button"
@@ -209,7 +232,7 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
         tabIndex={view === "button" ? 0 : -1}
       >
         <SensorIcon />
-        <span className="floating-moisture-number">{moisture}</span>
+        <span className={`floating-moisture-number${pulseTarget === "button" ? " moisture-reading-pulse" : ""}`}>{moisture}</span>
         <span className="floating-moisture-mini-track" aria-hidden="true"><i style={{ top: moisturePosition }} /></span>
       </button>
       {view !== "button" && (
@@ -238,7 +261,10 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
             <span className="floating-moisture-info-glyph" aria-hidden="true" />
           </button>
           <div className="floating-moisture-reading">
-            <span className="floating-moisture-current">{moisture}<small>/9</small></span>
+            <span className="floating-moisture-current">
+              <span className={pulseTarget === "slider" ? "moisture-reading-pulse" : undefined}>{moisture}</span>
+              <small>/9</small>
+            </span>
           </div>
           <div className="floating-moisture-scale">
             <span className="floating-moisture-wet">{uiText.moistureWet}</span>
@@ -294,4 +320,6 @@ export default function FloatingMoisture({ moisture, threshold, onChange, uiText
       )}
     </div>
   );
+
+  return <>{sliderBackdrop}{sensor}</>;
 }

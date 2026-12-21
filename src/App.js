@@ -60,6 +60,12 @@ const STATES = Object.freeze({
   TRANSITION: "TRANSITION" // Special state for blocking animations during transitions
 });
 
+const BLINK_PATTERNS = {
+  [STATES.SHOWSOILMOISTURE]: { color: "green", blinkMs: 240, pauseMs: 1900 },
+  [STATES.CHANGETHRESHOLD]: { color: "green", blinkMs: 230, pauseMs: 1843 },
+  [STATES.CHANGEMULTIPLICATOR]: { color: "orange", blinkMs: 240, pauseMs: 1900 }
+};
+
 function PressMarker({ type, className = "" }) {
   return (
     <span className={`press-marker ${className}`} data-press-type={type} aria-hidden="true">
@@ -168,6 +174,46 @@ function LogoTopLeft() {
   );
 }
 
+// One clock for the LED and its readout. Odd steps light the LED, even steps
+// turn it off. Keep the final count through the pause and the next lead-in.
+function useBlinkCount(pattern, level) {
+  const [sequence, setSequence] = useState(null);
+
+  useEffect(() => {
+    if (!pattern) {
+      setSequence(null);
+      return;
+    }
+
+    // Re-arm the value pulse only on entry or when the displayed value changes.
+    let firstSequence = true;
+    let step = 0;
+    let timer;
+    const tick = () => {
+      step++;
+      const complete = step === level * 2;
+      setSequence({ pattern, level, step, complete, pulse: complete && firstSequence });
+      if (complete) {
+        firstSequence = false;
+        step = 0;
+      }
+      const pause = complete ? pattern.pauseMs : 0;
+      timer = setTimeout(tick, pattern.blinkMs + pause);
+    };
+    timer = setTimeout(tick, pattern.blinkMs);
+    return () => clearTimeout(timer);
+  }, [pattern, level]);
+
+  const current = sequence?.pattern === pattern && sequence?.level === level ? sequence : null;
+  const step = current?.step ?? 0;
+  return {
+    lit: step % 2 === 1,
+    count: Math.ceil(step / 2),
+    confirmed: current?.complete,
+    pulse: current?.pulse
+  };
+}
+
 function App() {
   const [state, setState] = useState(STATES.SLEEP);
   const [rgbLedColor, setRgbLedColor] = useState("transparent");
@@ -200,12 +246,24 @@ function App() {
   const pressConfirmationRef = React.useRef(null);
   const confirmationSequenceRef = React.useRef(0);
   const deviceButtonRef = React.useRef(null);
+  const highlightSensorRef = React.useRef(null);
   const stateRef = React.useRef(state);
   const valveStateRef = React.useRef(valveState);
   const isFirstValveState = React.useRef(true); // <-- Add this line
 
   stateRef.current = state;
   valveStateRef.current = valveState;
+
+  const blinkPattern = BLINK_PATTERNS[state];
+  const displayedValue = {
+    [STATES.SHOWSOILMOISTURE]: soilMoisture,
+    [STATES.CHANGETHRESHOLD]: soilLevel,
+    [STATES.CHANGEMULTIPLICATOR]: multiplicator
+  }[state];
+  const blinks = useBlinkCount(blinkPattern, displayedValue);
+  const upperLedColor = blinkPattern
+    ? (blinks.lit ? blinkPattern.color : "transparent")
+    : rgbLedColor;
 
   // Keep the valve indicator independent of the RGB LED animation/settings.
   const blueLedBlink = state === STATES.MANUAL;
@@ -218,6 +276,7 @@ function App() {
   const [lang, setLang] = React.useState((window.location.search.match(/lang=([a-z]{2})/)?.[1] || (navigator.language || "en").slice(0,2).toLowerCase()));
   const langModule = React.useMemo(() => getLangModule(lang), [lang]);
   const stateDescriptions = langModule.stateDescriptions;
+  const description = stateDescriptions[state]?.desc;
   const possibleActions = langModule.possibleActions;
   const uiText = langModule.uiText;
 
@@ -251,9 +310,8 @@ function App() {
   }, [state, batteryLevel]);
 
   useEffect(() => {
-    if (state === STATES.BATTERY) return undefined;
+    if (state === STATES.BATTERY || BLINK_PATTERNS[state]) return undefined;
     let timers = [];
-    let blinkCount = 0;
     let blinkOn = false;
 
     if (state === STATES.TRANSITION) {
@@ -282,57 +340,6 @@ function App() {
         timers.push(setTimeout(blink, 103));
       };
       blink();
-    } else if (state === STATES.CHANGETHRESHOLD) {
-      setRgbLedBlink(false);
-      // Blink green LED as often as soilLevel, then 2s pause, repeat
-      const blink = () => {
-        if (blinkCount < soilLevel * 2) { // 2 toggles per blink (on/off)
-          setRgbLedColor(blinkOn ? "green" : "transparent");
-          blinkOn = !blinkOn;
-          blinkCount++;
-          timers.push(setTimeout(blink, 230));
-        } else {
-          setRgbLedColor("transparent");
-          blinkCount = 0;
-          blinkOn = false;
-          timers.push(setTimeout(blink, 1843));
-        }
-      };
-      blink();
-    } else if (state === STATES.CHANGEMULTIPLICATOR) {
-      setRgbLedBlink(false);
-      // Blink orange LED as often as multiplicator, then 2s pause, repeat
-      const blink = () => {
-        if (blinkCount < multiplicator * 2) { // 2 toggles per blink (on/off)
-          setRgbLedColor(blinkOn ? "orange" : "transparent");
-          blinkOn = !blinkOn;
-          blinkCount++;
-          timers.push(setTimeout(blink, 240));
-        } else {
-          setRgbLedColor("transparent");
-          blinkCount = 0;
-          blinkOn = false;
-          timers.push(setTimeout(blink, 1900));
-        }
-      };
-      blink();
-    } else if (state === STATES.SHOWSOILMOISTURE) {
-      setRgbLedBlink(false);
-      // Start blinking rgb led according to soilMoisture
-      const blink = () => {
-        if (blinkCount < soilMoisture * 2) { // 2 toggles per blink (on/off)
-          setRgbLedColor(blinkOn ? "green" : "transparent");
-          blinkOn = !blinkOn;
-          blinkCount++;
-          timers.push(setTimeout(blink, 240)); // Fast blink (150ms per on/off)
-        } else {
-          setRgbLedColor("transparent");
-          blinkCount = 0;
-          blinkOn = false;
-          timers.push(setTimeout(blink, 1900)); // 2s pause
-        }
-      };
-      blink();
     } else if (state === STATES.MANUAL) {
       setRgbLedColor("transparent");
       setRgbLedBlink(false);
@@ -359,7 +366,7 @@ function App() {
     return () => {
       timers.forEach(clearTimeout);
     };
-  }, [state, soilMoisture, soilLevel, multiplicator, sleepByTimeout]);
+  }, [state, sleepByTimeout]);
 
   // Reset timeout on any button press
   const resetTimeout = () => {
@@ -751,7 +758,16 @@ function App() {
   const pressProgress = Math.min(displayedPressDuration / (VERY_LONG_PRESS_MS / 1000), 1);
 
   return (
-    <div className="App" style={{ '--press-color': PRESS_COLOR }}>
+    <div
+      className={[
+        "App",
+        blinkPattern && "counting-blinks",
+        blinks.confirmed && "count-confirmed",
+        blinks.pulse && "setting-pulse"
+      ].filter(Boolean).join(" ")}
+      data-state={state}
+      style={{ '--press-color': PRESS_COLOR }}
+    >
       <LogoTopLeft />
       <LanguageDropdown currentLang={lang} onChange={setLang} />
       <WaterBackground valveState={valveState} />
@@ -838,8 +854,13 @@ function App() {
           <div className="led-container">
             <div
               className={`led rgb-led ${rgbLedBlink ? "blink-rgb" : ""}`}
-              style={{ backgroundColor: rgbLedBlink ? undefined : rgbLedColor }}
+              style={{ backgroundColor: rgbLedBlink ? undefined : upperLedColor }}
             />
+            {blinks.count > 0 && (
+              <span className="led-counter" aria-hidden="true">
+                {blinks.count}
+              </span>
+            )}
             <div
               className={`led blue-led ${blueLedBlink ? "blink-blue" : ""}`}
               style={{ backgroundColor: blueLedColor }}
@@ -889,10 +910,12 @@ function App() {
       </div>
       <FloatingMoisture
         moisture={soilMoisture}
+        pulseReading={state === STATES.SHOWSOILMOISTURE && blinks.pulse}
         threshold={soilLevel}
         onChange={setSoilMoisture}
         uiText={uiText}
         deviceButtonRef={deviceButtonRef}
+        highlightRef={highlightSensorRef}
       />
       {/* State Info Card: description and possible transitions */}
       {state !== STATES.TRANSITION && (
@@ -912,7 +935,18 @@ function App() {
               stateDescriptions[state]?.uiLabel || state
             )}
           </div>
-          <div className="state-info-desc">{stateDescriptions[state]?.desc || ''}</div>
+          <div className="state-info-desc">
+            {typeof description === 'function' ? description(
+              <button
+                type="button"
+                className="sensor-hint"
+                aria-controls="floating-moisture"
+                onClick={() => highlightSensorRef.current?.()}
+              >
+                {uiText.moistureTitle}
+              </button>
+            ) : description}
+          </div>
           {stateDescriptions[state]?.detailed && stateDescriptions[state]?.detailed.trim() !== '' && (
             <DetailedDescription text={stateDescriptions[state].detailed} uiText={uiText} />
           )}
