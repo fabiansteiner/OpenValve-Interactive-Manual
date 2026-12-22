@@ -24,6 +24,7 @@ function getLangModule(lang) {
 
 const TIMEOUT_SECONDS = 3000; // 50-minute simulation inactivity timeout
 const MANUAL_WATERING_MS = 15 * 60 * 1000;
+const EXAMPLE_BASE_MINUTES = 10;
 const LONG_PRESS_MS = 1000;
 const VERY_LONG_PRESS_MS = 3000;
 const PRESS_PROGRESS_INTERVAL_MS = 20;
@@ -277,6 +278,9 @@ function App() {
   const langModule = React.useMemo(() => getLangModule(lang), [lang]);
   const stateDescriptions = langModule.stateDescriptions;
   const description = stateDescriptions[state]?.desc;
+  const timeExample = stateDescriptions[state]?.timeExample;
+  const extraPercent = (multiplicator - 1) * 50;
+  const timeSetting = `${multiplicator} (+${extraPercent}%)`;
   const possibleActions = langModule.possibleActions;
   const uiText = langModule.uiText;
 
@@ -920,7 +924,7 @@ function App() {
       {/* State Info Card: description and possible transitions */}
       {state !== STATES.TRANSITION && (
         <div className="state-info-card">
-          <div className="state-info-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="state-info-title">
             {state === STATES.CHANGETHRESHOLD ? (
               <>
                 {stateDescriptions[state]?.uiLabel}
@@ -929,7 +933,9 @@ function App() {
             ) : state === STATES.CHANGEMULTIPLICATOR ? (
               <>
                 {stateDescriptions[state]?.uiLabel}
-                <span className="state-multiplicator-value">{multiplicator}</span>
+                <span className={timeExample ? "state-multiplicator-value with-percent" : "state-multiplicator-value"}>
+                  {timeExample ? timeSetting : multiplicator}
+                </span>
               </>
             ) : (
               stateDescriptions[state]?.uiLabel || state
@@ -946,6 +952,11 @@ function App() {
                 {uiText.moistureTitle}
               </button>
             ) : description}
+            {timeExample?.({
+              setting: timeSetting,
+              baseMinutes: EXAMPLE_BASE_MINUTES,
+              extraMinutes: EXAMPLE_BASE_MINUTES * extraPercent / 100
+            })}
           </div>
           {stateDescriptions[state]?.detailed && stateDescriptions[state]?.detailed.trim() !== '' && (
             <DetailedDescription text={stateDescriptions[state].detailed} uiText={uiText} />

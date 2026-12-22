@@ -126,6 +126,7 @@ body, html {
 /* The orange LED needs a darker shade on the housing than on the card. */
 .App[data-state="CHANGEMULTIPLICATOR"] {
   --time-hue: 38.82deg;
+  --time-highlight: hsl(var(--time-hue) 100% 50%);
   --counter-color: hsl(var(--time-hue) 100% 21%);
   --pulse-hue: var(--time-hue);
 }
@@ -191,6 +192,7 @@ body, html {
   .moisture-reading-pulse,
   .setting-pulse .state-threshold-soillevel,
   .setting-pulse .state-multiplicator-value,
+  .setting-pulse .time-example-value,
   .setting-pulse[data-state="CHANGETHRESHOLD"] .floating-moisture-threshold-value,
   .setting-pulse[data-state="CHANGETHRESHOLD"] .floating-moisture-threshold-mark i {
     animation: confirmSetting 440ms ease-in-out;
@@ -241,6 +243,9 @@ body, html {
   z-index: 2;
 }
 .state-info-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-weight: bold;
   font-size: 1.1em;
   margin-bottom: 6px;
@@ -599,6 +604,7 @@ body, html {
   }
 }
 .detailed-desc-content {
+  white-space: pre-line;
   background: rgba(255,255,255,0.06);
   color: #e0e0e0;
   border-radius: 8px;
@@ -754,7 +760,7 @@ body, html {
 }
 
 .state-multiplicator-value {
-  color: hsl(var(--time-hue) 100% 50%);
+  color: var(--time-highlight);
   font-weight: 700;
   font-size: 1.08em;
   margin-left: 6px;
@@ -764,6 +770,47 @@ body, html {
   vertical-align: middle;
   line-height: 1.1;
   display: inline-block;
+}
+
+.state-info-title:has(.with-percent) {
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: clamp(0.9375rem, 4.1vw, 1.1rem);
+}
+.state-multiplicator-value.with-percent {
+  --confirmation-scale: 1.07;
+  margin-left: 0;
+  font-size: 1em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Keep the heading height stable as the percentage grows from 0 to 200. */
+@media (max-width: 359px) {
+  .state-info-title:has(.with-percent) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.time-example {
+  margin: 12px 0 8px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.06);
+  color: #e0e0e0;
+  border-left: 3px solid var(--time-highlight);
+  border-radius: 8px;
+}
+.time-example p {
+  margin: 5px 0;
+}
+@media (max-width: 374px) {
+  .time-example { padding-inline: 8px; }
+}
+.time-example-value {
+  --confirmation-scale: 1.05;
+  display: inline-block;
+  color: var(--time-highlight);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Language dropdown styles */

@@ -73,7 +73,7 @@ describe("OpenValve button press timing", () => {
     pointerUp();
     advance(700);
     pointerId++;
-    expect(stateTitle()).toBe(`Change Additional Time:${level}`);
+    expect(stateTitle()).toBe(`Change Additional Time:${level} (+${(level - 1) * 50}%)`);
   };
 
   const openMoistureSlider = () => {
@@ -320,7 +320,7 @@ describe("OpenValve button press timing", () => {
     pointerDown();
     advance(1000);
     advance(800);
-    expect(stateTitle()).toBe("Change Additional Time:1");
+    expect(stateTitle()).toBe("Change Additional Time:1 (+0%)");
 
     advance(1200);
     expect(feedback().textContent).toContain("Very Long Press");
@@ -603,6 +603,22 @@ describe("OpenValve button press timing", () => {
     expect(target().textContent).toBe('3');
   });
 
+  test('Additional Time updates the 10-minute example as the setting changes and wraps', () => {
+    editAdditionalTime();
+    for (const [setting, extra, total] of [
+      ['1 (+0%)', 0, 10], ['2 (+50%)', 5, 15], ['3 (+100%)', 10, 20],
+      ['4 (+150%)', 15, 25], ['5 (+200%)', 20, 30], ['1 (+0%)', 0, 10]
+    ]) {
+      expect(stateTitle()).toBe(`Change Additional Time:${setting}`);
+      const example = container.querySelector('.time-example').textContent.replace(/\s+/g, ' ');
+      expect(example).toContain(`Example for setting ${setting}`);
+      expect(example).toContain('after 10 minutes');
+      expect(example).toContain(extra === 0 ? 'closes immediately' : `another ${extra} minutes`);
+      expect(example).toContain(`Total watering time: ${total} minutes`);
+      shortPress();
+    }
+  });
+
   test('Additional Time counts orange flashes and only pulses the first result for each level', () => {
     editAdditionalTime();
     const led = () => container.querySelector('.rgb-led').style.backgroundColor;
@@ -619,7 +635,7 @@ describe("OpenValve button press timing", () => {
         expect(container.querySelector('.led-counter').textContent).toBe(String(count));
         expect(container.querySelector('.App').classList.contains('setting-pulse')).toBe(count === level);
       }
-      expect(container.querySelector('.count-confirmed .state-multiplicator-value').textContent).toBe(String(level));
+      expect(container.querySelector('.count-confirmed .state-multiplicator-value').textContent).toBe(`${level} (+${(level - 1) * 50}%)`);
       advance(1900 + 239);
       expect(container.querySelector('.count-confirmed .led-counter').textContent).toBe(String(level));
       advance(1);
@@ -684,7 +700,7 @@ describe("OpenValve button press timing", () => {
     const expectedColor = moisture <= 3 ? 'rgb(0, 159, 255)' : 'transparent';
     for (const value of [2, 3, 4, 5, 1]) {
       shortPress();
-      expect(stateTitle()).toBe(`Change Additional Time:${value}`);
+      expect(stateTitle()).toBe(`Change Additional Time:${value} (+${(value - 1) * 50}%)`);
       expect(container.querySelector('.blue-led').style.backgroundColor).toBe(expectedColor);
       expect(container.querySelector('.blue-led').classList.contains('blink-blue')).toBe(false);
     }

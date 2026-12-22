@@ -29,13 +29,33 @@ export const stateDescriptions = {
   },
   CHANGETHRESHOLD: {
     uiLabel: "Change Opening Threshold:",
-    desc: 'The Opening Threshold determines when watering starts: lower value = later (drier), higher value = earlier (wetter). The value is shown by the number of green LED blinks on the upper LED. The valve opens when current soil moisture is at or below the Opening Threshold, and closes when soil moisture is above it.',
+    desc: (sensorButton) => (
+      <>
+        The currently set Opening Threshold is shown by the number of green LED blinks on the upper LED. The Opening Threshold determines when watering starts: lower value = later (drier), higher value = earlier (wetter).
+        <br /><br />
+        Move the {sensorButton} slider to see the valve open at or below the dashed green line and close above it.
+      </>
+    ),
     detailed: 'Opening Threshold values run from 1 to 8 and define how early watering starts: low values water later (drier soil), high values water earlier (wetter soil). In practice, 1 waits until the soil is very dry, while 8 starts watering much earlier. Example: with threshold 4, the valve opens at soil moisture 4 or lower, and closes above 4. Changes are applied immediately, so no extra save step is needed.'
   },
   CHANGEMULTIPLICATOR: {
     uiLabel: "Change Additional Time:",
-    desc: 'Additional Time controls how much longer the valve stays open after water reaches the sensor. It ranges from 1 to 5 and affects watering only in the sleep state. 1 = no extra time, 2 = +50% extra time, 3 = +100% extra time, 4 = +150% extra time, 5 = +200% extra time.',
-    detailed: 'When OpenValve opens, it starts measuring how long it takes until the soil moisture at the sensor rises above the Opening Threshold. It then adds extra watering time based on this setting. Example: if water reaches the sensor after 10 minutes of watering, total watering time becomes 10 min (no extra time) with Additional Time 1, 15 min (+50%)  with 2, 20 min (+100%)  with 3, 25 min (+150%) with 4, and 30 min (+200%) with 5. Use lower values to water shorter; use higher values for longer and more thorough watering.'
+    desc: 'The currently set Additional Time is shown by the number of orange LED blinks on the upper LED. The Additional Time determines how much longer the valve stays open after water reaches the sensor.',
+    timeExample: ({ setting, baseMinutes, extraMinutes }) => (
+      <>
+        <div className="time-example" aria-live="polite" aria-atomic="true">
+          <strong>Example for setting <span className="time-example-value">{setting}</span></strong>
+          <p>
+            If water reaches the sensor after {baseMinutes}&nbsp;minutes, the valve {extraMinutes === 0
+              ? 'closes immediately.'
+              : <>stays open for another <strong className="time-example-value">{extraMinutes} minutes</strong>.</>}
+          </p>
+          Total watering time: <strong className="time-example-value">{baseMinutes + extraMinutes} minutes</strong>
+        </div>
+        <em>Short press the button to see how the example changes.</em>
+      </>
+    ),
+    detailed: 'OpenValve measures how long it takes from opening the valve until the soil moisture rises above the Opening Threshold. The Additional Time is calculated as a percentage of this duration.\n\nLower values result in shorter watering cycles, while higher values allow for longer, more thorough watering.\n\nThis setting only affects automatic watering in the sleep state.'
   },
   SHOWSOILMOISTURE: {
     uiLabel: "Display Current Soil Moisture",
