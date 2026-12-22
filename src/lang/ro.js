@@ -1,4 +1,7 @@
 // Romanian language pack (full, descriptive translation)
+// The example uses multiples of five from 5 to 30 minutes.
+const formatMinutes = (minutes) => `${minutes}${minutes >= 20 ? " de" : ""} minute`;
+
 export const stateDescriptions = {
   OFF: {
     uiLabel: "Oprit",
@@ -28,18 +31,47 @@ export const stateDescriptions = {
     desc: 'Alegeți între Pragul de deschidere și setarea Timp suplimentar.'
   },
   CHANGETHRESHOLD: {
-    uiLabel: "Modifică Pragul de deschidere:",
-    desc: 'Pragul de deschidere determină când începe udarea: valoare mai mică = mai târziu (mai uscat), valoare mai mare = mai devreme (mai umed). Valoarea este indicată de numărul de clipiri verzi ale LED-ului superior. Supapa se deschide când umiditatea curentă a solului este la sau sub Pragul de deschidere și se închide când umiditatea solului este peste acest prag.',
-    detailed: 'Valorile Pragului de deschidere sunt între 1 și 8 și definesc cât de devreme începe udarea: valorile mici udă mai târziu (sol mai uscat), valorile mari udă mai devreme (sol mai umed). În practică, valoarea 1 așteaptă până când solul este foarte uscat, iar valoarea 8 începe udarea mult mai devreme. Exemplu: cu pragul setat la 4, supapa se deschide la umiditate 4 sau mai mică și se închide peste 4. Modificările se aplică imediat, fără pas suplimentar de salvare.'
+    uiLabel: "Setare prag de deschidere:",
+    desc: (sensorButton) => (
+      <>
+        Pentru a afla pragul de deschidere setat, numărați de câte ori LED-ul superior clipește în verde. La un prag mai mic, udarea începe mai târziu, când solul este mai uscat. La un prag mai mare, începe mai devreme, când solul este încă umed.
+        <br /><br />
+        Mutați cursorul{" "}
+        <span className="sensor-hint-phrase">{sensorButton} până la linia verde întreruptă sau mai jos și observați cum se deschide supapa. Ridicați cursorul deasupra liniei pentru a închide supapa.</span>
+      </>
+    ),
+    detailed: 'Puteți seta pragul de deschidere de la 1 la 8. La 1, udarea începe abia când solul este foarte uscat. La 8, udarea începe mult mai devreme.\n\nDe exemplu, dacă setați pragul la 4, supapa se deschide când umiditatea solului scade la 4 sau mai jos și se închide când umiditatea depășește 4.\n\nModificările se aplică imediat. Nu este nevoie să le salvați separat.'
   },
   CHANGEMULTIPLICATOR: {
-    uiLabel: "Modifică Timpul suplimentar:",
-    desc: 'Timpul suplimentar controlează cât timp rămâne supapa deschisă după ce apa ajunge la senzor. Valoarea este între 1 și 5 și afectează udarea doar în modul repaus. 1 = fără timp suplimentar, 2 = +50% timp suplimentar, 3 = +100% timp suplimentar, 4 = +150% timp suplimentar, 5 = +200% timp suplimentar.',
-    detailed: 'Când OpenValve se deschide, începe să măsoare cât timp durează până când umiditatea solului la senzor crește peste Pragul de deschidere. Apoi adaugă timp suplimentar de udare pe baza acestei setări. Exemplu: dacă apa ajunge la senzor după 10 minute de udare, timpul total de udare devine 10 min (fără timp suplimentar) cu Timp suplimentar 1, 15 min (+50%) cu 2, 20 min (+100%) cu 3, 25 min (+150%) cu 4 și 30 min (+200%) cu 5. Valorile mai mici udă mai puțin, iar valorile mai mari udă mai mult și mai profund.'
+    uiLabel: "Setare timp suplimentar:",
+    desc: 'Pentru a afla ce treaptă este selectată, numărați de câte ori LED-ul superior clipește în portocaliu. Această setare determină cât timp mai rămâne deschisă supapa după ce apa ajunge la senzor.',
+    timeExample: ({ setting, baseMinutes, extraMinutes }) => (
+      <>
+        <div className="time-example" aria-live="polite" aria-atomic="true">
+          <strong>Exemplu pentru treapta <span className="time-example-value">{setting}</span></strong>
+          <p>
+            Dacă apa ajunge la senzor după {baseMinutes}&nbsp;minute, supapa {extraMinutes === 0
+              ? 'se închide imediat.'
+              : <>rămâne deschisă încă <strong className="time-example-value">{formatMinutes(extraMinutes)}</strong>.</>}
+          </p>
+          Durata totală: <strong className="time-example-value">{formatMinutes(baseMinutes + extraMinutes)}</strong>
+        </div>
+        <em>Apăsați scurt butonul pentru a vedea cum se schimbă exemplul.</em>
+      </>
+    ),
+    detailed: 'OpenValve măsoară timpul scurs de la deschiderea supapei până când umiditatea solului depășește pragul de deschidere. Timpul suplimentar se calculează ca procent din această durată.\n\nO valoare mai mică scurtează durata udării. O valoare mai mare prelungește udarea și permite apei să pătrundă mai adânc în sol.\n\nAceastă setare se aplică doar udării automate în modul de repaus.'
   },
   SHOWSOILMOISTURE: {
-    uiLabel: "Afișează umiditatea solului",
-    desc: 'Umiditatea curentă a solului este indicată de numărul de clipiri verzi ale LED-ului superior, de la 1 (extrem de uscat) la 9 (saturat). Supapa se deschide ori de câte ori umiditatea curentă a solului este mai mică sau egală cu "Pragul de deschidere" setat.'
+    uiLabel: "Umiditatea actuală a solului",
+    desc: (sensorButton) => (
+      <>
+        Pentru a afla umiditatea actuală a solului, numărați de câte ori LED-ul superior clipește în verde. Valorile sunt cuprinse între 1 (sol foarte uscat) și 9 (sol foarte umed).
+        <br /><br />
+        Modificați umiditatea solului folosind cursorul{" "}
+        <span className="sensor-hint-phrase">{sensorButton} și observați cum reacționează OpenValve.</span>
+      </>
+    ),
+    detailed: 'Supapa se deschide când umiditatea solului atinge pragul de deschidere setat sau scade sub acesta.'
   },
   ERRORSTATE: {
     uiLabel: "Stare de eroare",
@@ -56,12 +88,12 @@ export const possibleActions = {
     { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'BATTERY', desc: 'Porniți dispozitivul' },
   ],
   BATTERY: [
-    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Afișează Umiditatea curentă a solului' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Afișează umiditatea actuală a solului' },
     { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'SELECTTHRESHOLD', desc: 'Modifică Setările de irigare' },
     { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   MANUAL: [
-    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Închide supapa și Afișează Umiditatea curentă a solului' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SHOWSOILMOISTURE', desc: 'Închide supapa și afișează umiditatea actuală a solului' },
     { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   SLEEP: [
@@ -69,24 +101,24 @@ export const possibleActions = {
   ],
   SELECTTHRESHOLD: [
     { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SELECTMULTIPLICATOR', desc: 'Selectează Timp suplimentar' },
-    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'CHANGETHRESHOLD', desc: 'Modifică Pragul de deschidere' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'CHANGETHRESHOLD', desc: 'Modifică pragul de deschidere' },
     { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   SELECTMULTIPLICATOR: [
     { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'SELECTTHRESHOLD', desc: 'Selectează Pragul de deschidere' },
-    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'CHANGEMULTIPLICATOR', desc: 'Modifică Timpul suplimentar' },
+    { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'CHANGEMULTIPLICATOR', desc: 'Modifică timpul suplimentar' },
     { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],
   CHANGETHRESHOLD: [
-    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'CHANGETHRESHOLD', desc: 'Creșteți pragul de deschidere' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'CHANGETHRESHOLD', desc: 'Mărește pragul de deschidere' },
     { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'SLEEP', desc: 'Mod repaus' },
   ],
   CHANGEMULTIPLICATOR: [
-    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'CHANGEMULTIPLICATOR', desc: 'Crește Timpul suplimentar' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'CHANGEMULTIPLICATOR', desc: 'Mărește timpul suplimentar' },
     { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'SLEEP', desc: 'Mod repaus' },
   ],
   SHOWSOILMOISTURE: [
-    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Afișează Nivelul bateriei' },
+    { label: 'Apăsare scurtă', pressType: 'SHORT', targetState: 'BATTERY', desc: 'Afișează nivelul bateriei' },
     { label: 'Apăsare lungă', pressType: 'LONG', targetState: 'MANUAL', desc: 'Deschide supapa manual' },
     { label: 'Apăsare foarte lungă', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Oprește' },
   ],

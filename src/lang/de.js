@@ -20,26 +20,55 @@ export const stateDescriptions = {
     detailed: 'Wenn das Ventil geschlossen ist, führt OpenValve jede Stunde eine neue Bodenfeuchtemessung durch. Wenn das Ventil geöffnet ist, misst OpenValve in den ersten 3 Minuten alle 4 Sekunden, bis zu 10 Minuten alle 16 Sekunden und danach alle 60 Sekunden.'
   },
   SELECTTHRESHOLD: {
-    uiLabel: "Öffnungsschwellenwert wählen",
-    desc: 'Wählen Sie zwischen dem Öffnungsschwellenwert und der Einstellung für Zusätzliche Zeit.'
+    uiLabel: "Öffnungsschwelle wählen",
+    desc: 'Wählen Sie zwischen der Öffnungsschwelle und der Einstellung für Zusätzliche Zeit.'
   },
   SELECTMULTIPLICATOR: {
     uiLabel: "Zusätzliche Zeit wählen",
-    desc: 'Wählen Sie zwischen dem Öffnungsschwellenwert und der Einstellung für Zusätzliche Zeit.'
+    desc: 'Wählen Sie zwischen der Öffnungsschwelle und der Einstellung für Zusätzliche Zeit.'
   },
   CHANGETHRESHOLD: {
-    uiLabel: "Öffnungsschwellenwert ändern:",
-    desc: 'Der Öffnungsschwellenwert bestimmt, wann die Bewässerung startet: niedriger Wert = später (trockener), höherer Wert = früher (feuchter). Der Wert wird durch die Anzahl grüner LED-Blinks der oberen LED angezeigt. Das Ventil öffnet, wenn die aktuelle Bodenfeuchte auf oder unter dem Öffnungsschwellenwert liegt, und schließt, wenn die Bodenfeuchte darüber liegt.',
-    detailed: 'Die Werte des Öffnungsschwellenwerts reichen von 1 bis 8 und bestimmen, wie früh die Bewässerung startet: niedrige Werte bewässern später (trockenerer Boden), hohe Werte früher (feuchterer Boden). In der Praxis wartet Wert 1, bis der Boden sehr trocken ist, während Wert 8 deutlich früher bewässert. Beispiel: Bei Schwellenwert 4 öffnet das Ventil bei Bodenfeuchte 4 oder darunter und schließt oberhalb von 4. Änderungen werden sofort angewendet, ein zusätzlicher Speicherschritt ist nicht nötig.'
+    uiLabel: "Öffnungsschwelle ändern:",
+    desc: (sensorButton) => (
+      <>
+        Die eingestellte Öffnungsschwelle erkennen Sie daran, wie oft die obere LED grün blinkt. Die Öffnungsschwelle bestimmt, wann die Bewässerung beginnt. Niedrigerer Wert = später (trockener), höherer Wert = früher (feuchter).
+        <br /><br />
+        Bewegen Sie den Regler{" "}
+        <span className="sensor-hint-phrase">{sensorButton} und beobachten Sie, wie sich das Ventil an oder unterhalb der gestrichelten grünen Linie öffnet und oberhalb der Linie wieder schließt.</span>
+      </>
+    ),
+    detailed: 'Die Öffnungsschwelle lässt sich von 1 bis 8 einstellen. Bei einem niedrigen Wert beginnt die Bewässerung erst, wenn der Boden trockener ist. Bei einem hohen Wert beginnt sie früher, also bei noch feuchterem Boden.\n\nBei einer Öffnungsschwelle von 4 öffnet das Ventil beispielsweise bei einer Bodenfeuchte von 4 oder weniger und schließt bei Werten über 4.\n\nÄnderungen werden sofort übernommen und müssen nicht zusätzlich gespeichert werden.'
   },
   CHANGEMULTIPLICATOR: {
     uiLabel: "Zusätzliche Zeit ändern:",
-    desc: 'Zusätzliche Zeit steuert, wie lange das Ventil nach Erreichen des Sensors durch Wasser weiter geöffnet bleibt. Der Wert reicht von 1 bis 5 und wirkt sich nur im Schlafmodus auf die Bewässerung aus. 1 = keine zusätzliche Zeit, 2 = +50% zusätzliche Zeit, 3 = +100% zusätzliche Zeit, 4 = +150% zusätzliche Zeit, 5 = +200% zusätzliche Zeit.',
-    detailed: 'Wenn OpenValve öffnet, misst es zunächst, wie lange es dauert, bis die Bodenfeuchte am Sensor über den Öffnungsschwellenwert steigt. Anschließend wird basierend auf dieser Einstellung zusätzliche Bewässerungszeit hinzugefügt. Beispiel: Erreicht Wasser den Sensor nach 10 Minuten Bewässerung, beträgt die gesamte Bewässerungszeit 10 Min. (keine Zusatzzeit) bei Zusätzliche Zeit 1, 15 Min. (+50%) bei 2, 20 Min. (+100%) bei 3, 25 Min. (+150%) bei 4 und 30 Min. (+200%) bei 5. Niedrige Werte bewässern kürzer, höhere Werte länger und gründlicher.'
+    desc: 'Die eingestellte zusätzliche Zeit erkennen Sie daran, wie oft die obere LED orange blinkt. Die zusätzliche Zeit bestimmt, wie lange das Ventil noch geöffnet bleibt, nachdem das Wasser den Sensor erreicht hat.',
+    timeExample: ({ setting, baseMinutes, extraMinutes }) => (
+      <>
+        <div className="time-example" aria-live="polite" aria-atomic="true">
+          <strong>Beispiel für Einstellung <span className="time-example-value">{setting}</span></strong>
+          <p>
+            Erreicht das Wasser den Sensor nach {baseMinutes}&nbsp;Minuten, {extraMinutes === 0
+              ? 'schließt das Ventil sofort.'
+              : <>bleibt das Ventil weitere <strong className="time-example-value">{extraMinutes} Minuten</strong> geöffnet.</>}
+          </p>
+          Gesamte Bewässerungszeit: <strong className="time-example-value">{baseMinutes + extraMinutes} Minuten</strong>
+        </div>
+        <em>Drücken Sie kurz die Taste, um zu sehen, wie sich das Beispiel verändert.</em>
+      </>
+    ),
+    detailed: 'OpenValve misst die Zeit vom Öffnen des Ventils bis zum Überschreiten der Öffnungsschwelle durch die Bodenfeuchte. Die zusätzliche Zeit wird als Prozentsatz dieser Dauer berechnet.\n\nNiedrigere Werte führen zu kürzeren Bewässerungszyklen, höhere Werte ermöglichen eine längere und gründlichere Bewässerung.\n\nDiese Einstellung wirkt sich nur auf die automatische Bewässerung im Schlafmodus aus.'
   },
   SHOWSOILMOISTURE: {
     uiLabel: "Aktuelle Bodenfeuchte anzeigen",
-    desc: 'Die aktuelle Bodenfeuchte wird durch die Anzahl grüner LED-Blinks der oberen LED angezeigt, von 1 (extrem trocken) bis 9 (gesättigt). Das Ventil öffnet, wenn die aktuelle Bodenfeuchte kleiner oder gleich dem eingestellten "Öffnungsschwellenwert" ist.'
+    desc: (sensorButton) => (
+      <>
+        Um die aktuelle Bodenfeuchte abzulesen, zählen Sie, wie oft die obere LED grün blinkt. Die Skala reicht von 1 (sehr trocken) bis 9 (sehr nass).
+        <br /><br />
+        Verändern Sie die Bodenfeuchte mit dem Regler{" "}
+        <span className="sensor-hint-phrase">{sensorButton} und beobachten Sie, wie OpenValve reagiert.</span>
+      </>
+    ),
+    detailed: 'Das Ventil öffnet, sobald die aktuelle Bodenfeuchte die eingestellte Öffnungsschwelle erreicht oder unterschreitet.'
   },
   ERRORSTATE: {
     uiLabel: "Fehlerzustand",
@@ -69,16 +98,16 @@ export const possibleActions = {
   ],
   SELECTTHRESHOLD: [
     { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'SELECTMULTIPLICATOR', desc: 'Zusätzliche Zeit auswählen' },
-    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwellenwert ändern' },
+    { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwelle ändern' },
     { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Ausschalten' },
   ],
   SELECTMULTIPLICATOR: [
-    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'SELECTTHRESHOLD', desc: 'Öffnungsschwellenwert auswählen' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'SELECTTHRESHOLD', desc: 'Öffnungsschwelle auswählen' },
     { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'CHANGEMULTIPLICATOR', desc: 'Zusätzliche Zeit ändern' },
     { label: 'Sehr langer Tastendruck', pressType: 'VERY_LONG', targetState: 'OFF', desc: 'Ausschalten' },
   ],
   CHANGETHRESHOLD: [
-    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwellenwert erhöhen' },
+    { label: 'Kurzer Tastendruck', pressType: 'SHORT', targetState: 'CHANGETHRESHOLD', desc: 'Öffnungsschwelle erhöhen' },
     { label: 'Langer Tastendruck', pressType: 'LONG', targetState: 'SLEEP', desc: 'Schlafmodus' },
   ],
   CHANGEMULTIPLICATOR: [

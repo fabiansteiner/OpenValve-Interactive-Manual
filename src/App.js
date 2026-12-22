@@ -280,7 +280,7 @@ function App() {
   const description = stateDescriptions[state]?.desc;
   const timeExample = stateDescriptions[state]?.timeExample;
   const extraPercent = (multiplicator - 1) * 50;
-  const timeSetting = `${multiplicator} (+${extraPercent}%)`;
+  const timeSetting = `${multiplicator} (+${extraPercent}${lang === "de" ? "\u00a0" : ""}%)`;
   const possibleActions = langModule.possibleActions;
   const uiText = langModule.uiText;
 
